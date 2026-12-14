@@ -6,6 +6,11 @@ on:
       - release
       - main
       - master
+    paths:
+      - 'src/**'
+      - 'TwitchSillyRewards.sln'
+      - 'build.ps1'
+      - 'jade-project.json'
   pull_request:
     types:
       - closed
@@ -13,6 +18,11 @@ on:
       - release
       - main
       - master
+    paths:
+      - 'src/**'
+      - 'TwitchSillyRewards.sln'
+      - 'build.ps1'
+      - 'jade-project.json'
   workflow_dispatch:
 
 permissions:
