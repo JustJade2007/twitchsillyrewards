@@ -503,7 +503,7 @@ public partial class MainWindow : Window
     {
         if (!_updateService.LaunchJadeUpdaterCommand("--changelog"))
         {
-            Process.Start(new ProcessStartInfo("https://github.com/JustJade2007/twitchsillyrewards/blob/main/CHANGELOG.md") { UseShellExecute = true });
+            Process.Start(new ProcessStartInfo("https://github.com/JustJade2007/twitchsillyrewards/blob/release/CHANGELOG.md") { UseShellExecute = true });
         }
     }
 
