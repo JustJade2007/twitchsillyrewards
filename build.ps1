@@ -31,6 +31,13 @@ if ($Version) {
 }
 
 Write-Host "Publishing standalone executable to dist\TwitchSillyRewards.exe..." -ForegroundColor Cyan
+$running = Get-Process -Name "TwitchSillyRewards" -ErrorAction SilentlyContinue
+if ($running) {
+    Write-Host "Stopping running TwitchSillyRewards.exe so it can be updated..." -ForegroundColor Yellow
+    $running | Stop-Process -Force -ErrorAction SilentlyContinue
+    $running | ForEach-Object { try { $_.WaitForExit(5000) | Out-Null } catch {} }
+    Start-Sleep -Milliseconds 800
+}
 & dotnet @publishArgs
 if ($LASTEXITCODE -ne 0) {
     throw "Publish failed."
