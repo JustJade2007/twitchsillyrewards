@@ -1,3 +1,4 @@
+using System.Text.Json;
 using TwitchSillyRewards.Models;
 using TwitchSillyRewards.Services;
 using TwitchSillyRewards.Services.Twitch;
@@ -248,5 +249,164 @@ public sealed class CoreTests
             .GetManifestResourceStream("TwitchSillyRewards.Assets.flashbang.mp3");
         Assert.NotNull(stream);
         Assert.True(stream!.Length > 10000);
+    }
+
+    [Fact]
+    public void TwitchEventSubService_TryParseNotificationJson_ExtractsCostAndUserLogin()
+    {
+        const string json = """
+        {
+          "metadata": {
+            "message_type": "notification"
+          },
+          "payload": {
+            "event": {
+              "id": "redemption-123",
+              "user_id": "42",
+              "user_login": "viewerlogin",
+              "user_name": "ViewerDisplayName",
+              "user_input": "Stay hydrated!",
+              "redeemed_at": "2026-12-13T22:15:00Z",
+              "reward": {
+                "id": "reward-999",
+                "title": "Hydrate",
+                "cost": 500
+              }
+            }
+          }
+        }
+        """;
+
+        var parsed = TwitchEventSubService.TryParseNotificationJson(json);
+        Assert.NotNull(parsed);
+        Assert.Equal("redemption-123", parsed!.RedemptionId);
+        Assert.Equal("reward-999", parsed.RewardId);
+        Assert.Equal("Hydrate", parsed.RewardTitle);
+        Assert.Equal(500, parsed.RewardCost);
+        Assert.Equal("42", parsed.ViewerId);
+        Assert.Equal("viewerlogin", parsed.ViewerLogin);
+        Assert.Equal("ViewerDisplayName", parsed.ViewerName);
+        Assert.Equal("Stay hydrated!", parsed.RawUserInput);
+        Assert.Equal(DateTimeOffset.Parse("2026-12-13T22:15:00Z"), parsed.RedeemedAt);
+    }
+
+    [Fact]
+    public void TwitchEventSubService_TryParseNotificationJson_ReturnsNullForNonNotification()
+    {
+        const string keepalive = """
+        {
+          "metadata": { "message_type": "session_keepalive" },
+          "payload": {}
+        }
+        """;
+
+        Assert.Null(TwitchEventSubService.TryParseNotificationJson(keepalive));
+    }
+
+    [Fact]
+    public void RedemptionFeedService_RecordsArbitraryRedemptionsAndEvictsOldestAtCapacity()
+    {
+        var feed = new RedemptionFeedService(capacity: 3);
+
+        for (int i = 1; i <= 5; i++)
+        {
+            feed.Record(new RedemptionEventArgs
+            {
+                RedemptionId = $"id-{i}",
+                RewardId = $"unlinked-reward-{i}",
+                RewardTitle = $"Custom Reward {i}",
+                RewardCost = i * 100,
+                ViewerName = $"Viewer{i}",
+                ViewerLogin = $"viewer{i}",
+                RawUserInput = $"msg {i}",
+                RedeemedAt = new DateTimeOffset(2026, 12, 13, 22, 15, i, TimeSpan.Zero)
+            });
+        }
+
+        var snapshot = feed.GetSnapshot();
+        Assert.Equal(3, snapshot.Count);
+        Assert.Equal(["id-3", "id-4", "id-5"], snapshot.Select(x => x.Id).ToArray());
+        Assert.Equal(300, snapshot[0].Cost);
+        Assert.Equal("viewer5", snapshot[2].ViewerLogin);
+    }
+
+    [Fact]
+    public void RedemptionFeedService_BuildApiResponseJson_MatchesContractAndHandlesEmpty()
+    {
+        var feed = new RedemptionFeedService();
+        var emptyJson = feed.BuildApiResponseJson("0.1.10", "channel_login", eventSubConnected: true);
+
+        using (var doc = JsonDocument.Parse(emptyJson))
+        {
+            var root = doc.RootElement;
+            Assert.Equal("0.1.10", root.GetProperty("appVersion").GetString());
+            Assert.Equal("channel_login", root.GetProperty("broadcasterLogin").GetString());
+            Assert.True(root.GetProperty("eventSubConnected").GetBoolean());
+            Assert.Equal(JsonValueKind.Array, root.GetProperty("redemptions").ValueKind);
+            Assert.Equal(0, root.GetProperty("redemptions").GetArrayLength());
+            Assert.False(root.TryGetProperty("accessToken", out _));
+            Assert.False(root.TryGetProperty("clientId", out _));
+            Assert.False(root.TryGetProperty("clientSecret", out _));
+        }
+
+        feed.Record(new RedemptionEventArgs
+        {
+            RedemptionId = "redemption-id",
+            RewardId = "reward-id",
+            RewardTitle = "Hydrate",
+            RewardCost = 500,
+            ViewerName = "ViewerDisplayName",
+            ViewerLogin = "viewerlogin",
+            RawUserInput = "Optional viewer message",
+            RedeemedAt = new DateTimeOffset(2026, 12, 13, 22, 15, 0, TimeSpan.Zero)
+        });
+
+        var populatedJson = feed.BuildApiResponseJson("0.1.10", "channel_login", eventSubConnected: true);
+        using (var doc = JsonDocument.Parse(populatedJson))
+        {
+            var item = doc.RootElement.GetProperty("redemptions")[0];
+            Assert.Equal("redemption-id", item.GetProperty("id").GetString());
+            Assert.Equal("reward-id", item.GetProperty("rewardId").GetString());
+            Assert.Equal("Hydrate", item.GetProperty("rewardTitle").GetString());
+            Assert.Equal(500, item.GetProperty("cost").GetInt32());
+            Assert.Equal("ViewerDisplayName", item.GetProperty("viewerName").GetString());
+            Assert.Equal("viewerlogin", item.GetProperty("viewerLogin").GetString());
+            Assert.Equal("Optional viewer message", item.GetProperty("userInput").GetString());
+            Assert.Equal("2026-12-13T22:15:00Z", item.GetProperty("redeemedAt").GetString());
+        }
+    }
+
+    [Fact]
+    public async Task RedemptionFeedService_IsThreadSafeUnderConcurrentWritesAndReads()
+    {
+        var feed = new RedemptionFeedService(capacity: 50);
+
+        var writers = Enumerable.Range(0, 8).Select(worker => Task.Run(() =>
+        {
+            for (int i = 0; i < 100; i++)
+            {
+                feed.Record(new RedemptionEventArgs
+                {
+                    RedemptionId = $"w{worker}-{i}",
+                    RewardId = "r1",
+                    RewardTitle = "Hydrate",
+                    RewardCost = 100,
+                    ViewerName = "User",
+                    ViewerLogin = "user"
+                });
+            }
+        }));
+
+        var readers = Enumerable.Range(0, 4).Select(_ => Task.Run(() =>
+        {
+            for (int i = 0; i < 100; i++)
+            {
+                var snap = feed.GetSnapshot();
+                Assert.True(snap.Count <= 50);
+            }
+        }));
+
+        await Task.WhenAll(writers.Concat(readers));
+        Assert.Equal(50, feed.Count);
     }
 }

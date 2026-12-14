@@ -2,6 +2,13 @@
 
 All notable changes to **Twitch Silly Rewards** will be documented in this file.
 
+## [0.1.10] - 2026-12-13
+
+### Added
+- **Local Read-Only Redemptions Feed (`GET /api/redemptions`):** Exposed a local JSON endpoint on `OverlayHttpServer` (`http://localhost:<port>/api/redemptions`) so external local overlays such as Stream Chat Overlay can detect Twitch Silly Rewards and display alerts for all Twitch Channel Point redemptions.
+- **All-Redemptions Ring Buffer (`RedemptionFeedService`):** Captures every incoming EventSub Channel Point redemption (up to 150 recent entries, thread-safe) regardless of whether it matches one of the 18 built-in effects or whether effects are enabled.
+- **EventSub `cost` & `user_login` Capture:** Extended `RedemptionEventArgs` and `TwitchEventSubService` notification parsing to capture reward cost, viewer login, and `redeemed_at` timestamps.
+
 ## [0.1.9] - 2026-12-13
 
 ### Fixed

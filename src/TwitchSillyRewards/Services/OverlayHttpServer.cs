@@ -11,6 +11,9 @@ public sealed class OverlayHttpServer : IDisposable
     private readonly ConfigService _configService;
     private readonly EffectQueueService _queueService;
     private readonly TwitchAuthService _authService;
+    private readonly RedemptionFeedService _redemptionFeed;
+    private readonly Func<bool> _isEventSubConnected;
+    private readonly string _appVersion;
     private HttpListener? _listener;
     private CancellationTokenSource? _cts;
 
@@ -19,11 +22,17 @@ public sealed class OverlayHttpServer : IDisposable
     public OverlayHttpServer(
         ConfigService configService,
         EffectQueueService queueService,
-        TwitchAuthService authService)
+        TwitchAuthService authService,
+        RedemptionFeedService redemptionFeed,
+        Func<bool> isEventSubConnected,
+        string appVersion)
     {
         _configService = configService;
         _queueService = queueService;
         _authService = authService;
+        _redemptionFeed = redemptionFeed;
+        _isEventSubConnected = isEventSubConnected;
+        _appVersion = appVersion;
     }
 
     public void Start()
@@ -110,6 +119,28 @@ public sealed class OverlayHttpServer : IDisposable
                 });
 
                 var json = JsonSerializer.Serialize(snapshot);
+                await WriteResponseAsync(ctx.Response, "application/json; charset=utf-8", json);
+                return;
+            }
+
+            if (path.Equals("/api/redemptions", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!ctx.Request.HttpMethod.Equals("GET", StringComparison.OrdinalIgnoreCase))
+                {
+                    ctx.Response.StatusCode = 405;
+                    ctx.Response.Close();
+                    return;
+                }
+
+                ctx.Response.StatusCode = 200;
+                ctx.Response.Headers["Access-Control-Allow-Origin"] = "*";
+                ctx.Response.Headers["Cache-Control"] = "no-store";
+
+                var json = _redemptionFeed.BuildApiResponseJson(
+                    _appVersion,
+                    _configService.Current.BroadcasterLogin,
+                    _isEventSubConnected());
+
                 await WriteResponseAsync(ctx.Response, "application/json; charset=utf-8", json);
                 return;
             }

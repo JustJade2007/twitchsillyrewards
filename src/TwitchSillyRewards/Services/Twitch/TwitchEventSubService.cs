@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
@@ -137,24 +138,73 @@ public sealed class TwitchEventSubService : IDisposable
 
             case "notification":
             {
-                var ev = payload.GetProperty("event");
-                var reward = ev.GetProperty("reward");
-                var args = new RedemptionEventArgs
+                var args = ParseRedemptionNotification(payload);
+                if (args != null)
                 {
-                    RedemptionId = ev.GetProperty("id").GetString() ?? string.Empty,
-                    RewardId = reward.GetProperty("id").GetString() ?? string.Empty,
-                    RewardTitle = reward.GetProperty("title").GetString() ?? string.Empty,
-                    ViewerId = ev.GetProperty("user_id").GetString() ?? string.Empty,
-                    ViewerName = ev.GetProperty("user_name").GetString() ?? string.Empty,
-                    RawUserInput = ev.TryGetProperty("user_input", out var u) ? u.GetString() ?? string.Empty : string.Empty,
-                    RedeemedAt = DateTimeOffset.UtcNow
-                };
-                RedemptionReceived?.Invoke(args);
+                    RedemptionReceived?.Invoke(args);
+                }
                 break;
             }
         }
 
         return null;
+    }
+
+    public static RedemptionEventArgs? TryParseNotificationJson(string json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return null;
+        }
+
+        using var doc = JsonDocument.Parse(json);
+        var root = doc.RootElement;
+        if (!root.TryGetProperty("metadata", out var metadata) ||
+            !metadata.TryGetProperty("message_type", out var msgTypeProp) ||
+            !string.Equals(msgTypeProp.GetString(), "notification", StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        if (!root.TryGetProperty("payload", out var payload))
+        {
+            return null;
+        }
+
+        return ParseRedemptionNotification(payload);
+    }
+
+    public static RedemptionEventArgs? ParseRedemptionNotification(JsonElement payload)
+    {
+        if (!payload.TryGetProperty("event", out var ev) ||
+            !ev.TryGetProperty("reward", out var reward))
+        {
+            return null;
+        }
+
+        var redeemedAt = DateTimeOffset.UtcNow;
+        if (ev.TryGetProperty("redeemed_at", out var raProp) &&
+            DateTimeOffset.TryParse(
+                raProp.GetString(),
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
+                out var parsedAt))
+        {
+            redeemedAt = parsedAt;
+        }
+
+        return new RedemptionEventArgs
+        {
+            RedemptionId = ev.TryGetProperty("id", out var idProp) ? idProp.GetString() ?? string.Empty : string.Empty,
+            RewardId = reward.TryGetProperty("id", out var rewardIdProp) ? rewardIdProp.GetString() ?? string.Empty : string.Empty,
+            RewardTitle = reward.TryGetProperty("title", out var titleProp) ? titleProp.GetString() ?? string.Empty : string.Empty,
+            RewardCost = reward.TryGetProperty("cost", out var costProp) && costProp.TryGetInt32(out var costVal) ? costVal : 0,
+            ViewerId = ev.TryGetProperty("user_id", out var userIdProp) ? userIdProp.GetString() ?? string.Empty : string.Empty,
+            ViewerLogin = ev.TryGetProperty("user_login", out var loginProp) ? loginProp.GetString() ?? string.Empty : string.Empty,
+            ViewerName = ev.TryGetProperty("user_name", out var userNameProp) ? userNameProp.GetString() ?? string.Empty : string.Empty,
+            RawUserInput = ev.TryGetProperty("user_input", out var u) ? u.GetString() ?? string.Empty : string.Empty,
+            RedeemedAt = redeemedAt
+        };
     }
 
     public void Dispose()

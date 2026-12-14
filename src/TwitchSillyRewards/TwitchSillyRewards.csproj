@@ -8,7 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
-    <Version>0.1.9</Version>
+    <Version>0.1.10</Version>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <AssemblyName>TwitchSillyRewards</AssemblyName>
     <RootNamespace>TwitchSillyRewards</RootNamespace>

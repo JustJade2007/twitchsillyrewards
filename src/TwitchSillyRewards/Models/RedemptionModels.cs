@@ -27,7 +27,9 @@ public sealed class RedemptionEventArgs
     public string RedemptionId { get; set; } = string.Empty;
     public string RewardId { get; set; } = string.Empty;
     public string RewardTitle { get; set; } = string.Empty;
+    public int RewardCost { get; set; }
     public string ViewerName { get; set; } = string.Empty;
+    public string ViewerLogin { get; set; } = string.Empty;
     public string ViewerId { get; set; } = string.Empty;
     public string RawUserInput { get; set; } = string.Empty;
     public DateTimeOffset RedeemedAt { get; set; } = DateTimeOffset.UtcNow;

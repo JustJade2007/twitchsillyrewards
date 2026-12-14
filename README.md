@@ -1,6 +1,6 @@
 ![Twitch Silly Rewards Banner](assets/banner.png)
 
-# Twitch Silly Rewards (`v0.1.9`)
+# Twitch Silly Rewards (`v0.1.10`)
 
 [![Release from Changelog](https://github.com/JustJade2007/twitchsillyrewards/actions/workflows/release.yml/badge.svg?branch=release&event=release)](https://github.com/JustJade2007/twitchsillyrewards/actions/workflows/release.yml)
 
@@ -22,7 +22,7 @@ A local-first Windows desktop app (**C# / .NET 9 WPF**) for Twitch Channel Point
   - **Fake Windows Error:** `Title | Message | Button` (or `goose` for Desktop Goose)
   - Invalid formats or disabled effects automatically refund the viewer's Channel Points (on app-managed rewards) and reply in chat with an example (and available sound names).
 - **Built-In Slur Censor (`###`):** Filters slurs (including leetspeak/spaced evasions) and custom blocked words across Fake Error popups, TTS, HUD, and OBS overlays.
-- **Native Windows HUD & OBS Browser Source:** Click-through corner HUD plus a local OBS Browser Source at `http://localhost:8765/overlay`.
+- **Native Windows HUD & OBS Browser Source:** Click-through corner HUD plus a local OBS Browser Source at `http://localhost:8765/overlay` and a read-only `GET http://localhost:8765/api/redemptions` JSON feed for Stream Chat Overlay / local overlay integrations (covering all Twitch Channel Point redemptions).
 - **Emergency Stop (`Ctrl+Shift+Backspace`):** Instantly cancels all active effects and restores mouse, keyboard, audio, color filter, and display orientation.
 - **Auto-Update Ready:** Integrates with [Just Jade Launcher](https://github.com/JustJade2007/Jade-s-Launcher) (`jade-project.json` + `JadeUpdater.exe`) and falls back to GitHub Releases.
 
@@ -66,6 +66,7 @@ A local-first Windows desktop app (**C# / .NET 9 WPF**) for Twitch Channel Point
    - Open **Effects & Rewards** and click **Sync Rewards from Twitch** or **Create Missing on Twitch**.
 5. **(Optional) Add OBS Overlay:**
    - Add a **Browser** source in OBS Studio pointing to `http://localhost:8765/overlay`.
+   - External local overlays (such as Stream Chat Overlay) can also poll `GET http://localhost:8765/api/redemptions` for a read-only JSON feed of all incoming Channel Point redemptions.
 
 ---
 

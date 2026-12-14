@@ -28,11 +28,21 @@ public partial class App : System.Windows.Application
         _hookManager = new GlobalInputHookManager();
         _hookManager.EnsureHooksInstalled();
 
+        var updateService = new UpdateService();
+        var redemptionFeed = new RedemptionFeedService();
+
         _queueService = new EffectQueueService(configService, apiService, censor, _hookManager);
         _eventSub = new TwitchEventSubService(apiService, authService);
+        _eventSub.RedemptionReceived += redemptionFeed.Record;
         _eventSub.RedemptionReceived += args => _ = _queueService.HandleRedemptionAsync(args);
 
-        _overlayServer = new OverlayHttpServer(configService, _queueService, authService);
+        _overlayServer = new OverlayHttpServer(
+            configService,
+            _queueService,
+            authService,
+            redemptionFeed,
+            () => _eventSub.IsConnected,
+            updateService.CurrentVersion);
         try
         {
             _overlayServer.Start();
@@ -61,7 +71,7 @@ public partial class App : System.Windows.Application
             _queueService,
             _overlayServer,
             _hudWindow,
-            new UpdateService());
+            updateService);
 
         MainWindow = mainWindow;
         mainWindow.Show();

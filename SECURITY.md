@@ -21,7 +21,7 @@ Twitch Silly Rewards is a **100% local-first desktop application**. There is no 
 
 ### 2. OAuth 2.0 + PKCE (`S256`) & Local-Only Callback
 - Authentication uses **OAuth 2.0 Authorization Code flow with PKCE (`S256`)** and a cryptographically random `state` parameter (`RandomNumberGenerator.GetBytes(16)`) to prevent CSRF and authorization-code interception.
-- The built-in HTTP listener for OAuth callbacks (`/callback`) and the OBS Browser Source (`/overlay`) binds strictly to `http://localhost:<port>/` (loopback only, default port `8765`).
+- The built-in HTTP listener for OAuth callbacks (`/callback`), the OBS Browser Source (`/overlay`), and the read-only local redemptions feed (`/api/redemptions`) binds strictly to `http://localhost:<port>/` (loopback only, default port `8765`). `/api/redemptions` never exposes OAuth tokens, `ClientId`, or `ClientSecret`.
 
 ### 3. Encryption at Rest (Windows DPAPI)
 All sensitive credentials and tokens are stored under `%LOCALAPPDATA%\TwitchSillyRewards\` and encrypted using **Windows Data Protection API (DPAPI)** (`ProtectedData.Protect` with `DataProtectionScope.CurrentUser`):
