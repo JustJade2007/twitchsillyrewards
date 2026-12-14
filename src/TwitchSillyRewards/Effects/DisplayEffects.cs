@@ -1,8 +1,10 @@
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using NAudio.Wave;
 using TwitchSillyRewards.Models;
 using TwitchSillyRewards.Native;
 
@@ -198,6 +200,13 @@ public sealed class ScreenOverlayEffect : IEffectExecutor
             overlayWindow.Show();
         });
 
+        Task? flashbangAudioTask = null;
+        if (mode == ScreenOverlayMode.Flashbang && context.Item.Effect.VolumePercent > 0)
+        {
+            float volume = Math.Clamp(context.Item.Effect.VolumePercent / 100f, 0f, 1f);
+            flashbangAudioTask = Task.Run(() => PlayEmbeddedFlashbangAudio(volume, context.CancellationToken), context.CancellationToken);
+        }
+
         try
         {
             int steps = Math.Max(10, context.Item.DurationSeconds * 20);
@@ -221,7 +230,43 @@ public sealed class ScreenOverlayEffect : IEffectExecutor
             {
                 await Application.Current.Dispatcher.InvokeAsync(() => overlayWindow.Close());
             }
+
+            if (flashbangAudioTask != null)
+            {
+                try { await flashbangAudioTask; } catch { }
+            }
         }
+    }
+
+    private static void PlayEmbeddedFlashbangAudio(float volume, CancellationToken ct)
+    {
+        using var resourceStream = typeof(ScreenOverlayEffect).Assembly
+            .GetManifestResourceStream("TwitchSillyRewards.Assets.flashbang.mp3");
+        if (resourceStream == null)
+        {
+            return;
+        }
+
+        using var ms = new MemoryStream();
+        resourceStream.CopyTo(ms);
+        ms.Position = 0;
+
+        using var reader = new Mp3FileReader(ms);
+        using var output = new WaveOutEvent();
+        using var done = new ManualResetEventSlim(false);
+        output.PlaybackStopped += (_, _) => done.Set();
+
+        output.Volume = volume;
+        output.Init(reader);
+        output.Play();
+
+        using var reg = ct.Register(() =>
+        {
+            try { output.Stop(); } catch { }
+            done.Set();
+        });
+
+        done.Wait(ct);
     }
 
     public static Window CreateClickThroughFullScreenWindow()

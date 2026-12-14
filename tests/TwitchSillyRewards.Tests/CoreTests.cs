@@ -240,4 +240,13 @@ public sealed class CoreTests
         Assert.False(TwitchApiService.ShouldRequireUserInput(effects[EffectIds.CloseGame]));
         Assert.False(TwitchApiService.ShouldRequireUserInput(effects[EffectIds.MouseSensitivityChaos]));
     }
+
+    [Fact]
+    public void ScreenOverlayEffect_EmbeddedFlashbangAudio_IsPresent()
+    {
+        using var stream = typeof(TwitchSillyRewards.Effects.ScreenOverlayEffect).Assembly
+            .GetManifestResourceStream("TwitchSillyRewards.Assets.flashbang.mp3");
+        Assert.NotNull(stream);
+        Assert.True(stream!.Length > 10000);
+    }
 }

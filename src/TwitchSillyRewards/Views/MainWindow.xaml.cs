@@ -189,9 +189,20 @@ public partial class MainWindow : Window
         CfgRequireInput.IsChecked = effect.RequireViewerInput;
         CfgAudioModeBox.SelectedItem = effect.AudioMode;
         CfgAudioModeBox.IsEnabled = effect.Id == EffectIds.AudioChaos;
+        CfgVolumeSlider.Value = Math.Clamp(effect.VolumePercent, 0, 100);
+        CfgVolumeSlider.IsEnabled = effect.Id is EffectIds.ScreenOverlay or EffectIds.AudioChaos;
+        CfgVolumeValueText.Text = $"{(int)CfgVolumeSlider.Value}%";
         CfgTargetGameBox.Text = effect.TargetGameProcessName;
         CfgTargetGameBox.IsEnabled = effect.Id == EffectIds.CloseGame;
         UpdatePromptPreview();
+    }
+
+    private void CfgVolumeSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (CfgVolumeValueText != null)
+        {
+            CfgVolumeValueText.Text = $"{(int)e.NewValue}%";
+        }
     }
 
     private void UpdatePromptPreview()
@@ -213,6 +224,7 @@ public partial class MainWindow : Window
         _selectedEffect.AllowViewerChoice = CfgAllowViewerChoice.IsChecked == true;
         _selectedEffect.RequireViewerInput = CfgRequireInput.IsChecked == true;
         if (CfgAudioModeBox.SelectedItem is AudioEffectMode am) _selectedEffect.AudioMode = am;
+        _selectedEffect.VolumePercent = (int)CfgVolumeSlider.Value;
         _selectedEffect.TargetGameProcessName = CfgTargetGameBox.Text.Trim();
 
         _configService.Save();

@@ -2,6 +2,11 @@
 
 All notable changes to **Twitch Silly Rewards** will be documented in this file.
 
+## [0.1.8] - 2026-12-13
+
+### Added
+- **Flashbang Audio & Configurable Volume:** Embedded the custom flashbang sound effect (`flashbang.mp3`) into the Flashbang overlay and added a **Volume (%)** slider (`0%`–`100%`) in the Effect Config panel.
+
 ## [0.1.7] - 2026-12-13
 
 ### Added

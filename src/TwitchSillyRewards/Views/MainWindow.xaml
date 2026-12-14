@@ -229,6 +229,12 @@
                                     <TextBlock Text="Audio Mode (for Sound/TTS/Mute)" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
                                     <ComboBox x:Name="CfgAudioModeBox" Margin="0,4,0,10" />
 
+                                    <DockPanel Margin="0,0,0,4">
+                                        <TextBlock x:Name="CfgVolumeValueText" DockPanel.Dock="Right" Text="85%" FontSize="12" Foreground="{StaticResource AccentPurpleBrush}" FontWeight="SemiBold" />
+                                        <TextBlock Text="Volume (Flashbang / Audio)" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                                    </DockPanel>
+                                    <Slider x:Name="CfgVolumeSlider" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" Margin="0,0,0,10" ValueChanged="CfgVolumeSlider_ValueChanged" />
+
                                     <TextBlock Text="Target Game Process (optional, for Close Game)" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
                                     <TextBox x:Name="CfgTargetGameBox" Margin="0,4,0,10" />
 

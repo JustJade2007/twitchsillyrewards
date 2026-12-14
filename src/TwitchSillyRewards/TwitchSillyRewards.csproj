@@ -7,7 +7,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
-    <Version>0.1.7</Version>
+    <Version>0.1.8</Version>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <AssemblyName>TwitchSillyRewards</AssemblyName>
     <RootNamespace>TwitchSillyRewards</RootNamespace>
@@ -25,6 +25,7 @@
   <ItemGroup>
     <Resource Include="Assets\logo.png" />
     <Resource Include="Assets\banner.png" />
+    <EmbeddedResource Include="Assets\flashbang.mp3" />
   </ItemGroup>
 
   <ItemGroup>
