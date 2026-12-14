@@ -266,34 +266,80 @@ public sealed class BlurScreenEffect : IEffectExecutor
     public async Task ExecuteAsync(EffectExecutionContext context)
     {
         Window? blurWindow = null;
+        Image? imageControl = null;
+        System.Windows.Media.Imaging.WriteableBitmap? writeable = null;
+
+        var bounds = System.Windows.Forms.Screen.PrimaryScreen?.Bounds
+            ?? new System.Drawing.Rectangle(0, 0, 1920, 1080);
+
         bool heavy = context.Item.Parsed.BlurMode == BlurIntensityMode.Heavy;
+        double blurRadius = heavy ? 14.0 : 7.0;
+        int capW = Math.Max(320, bounds.Width / 2);
+        int capH = Math.Max(180, bounds.Height / 2);
 
         await Application.Current.Dispatcher.InvokeAsync(() =>
         {
-            var bounds = System.Windows.Forms.Screen.PrimaryScreen?.Bounds
-                ?? new System.Drawing.Rectangle(0, 0, 1920, 1080);
+            writeable = new System.Windows.Media.Imaging.WriteableBitmap(
+                capW, capH, 96, 96, PixelFormats.Bgra32, null);
 
-            double scale = heavy ? 0.68 : 0.50;
-            double width = bounds.Width * scale;
-            double height = bounds.Height * scale;
+            imageControl = new Image
+            {
+                Source = writeable,
+                Stretch = Stretch.Fill,
+                IsHitTestVisible = false,
+                Effect = new System.Windows.Media.Effects.BlurEffect
+                {
+                    Radius = blurRadius,
+                    KernelType = System.Windows.Media.Effects.KernelType.Gaussian,
+                    RenderingBias = System.Windows.Media.Effects.RenderingBias.Performance
+                }
+            };
 
             blurWindow = ScreenOverlayEffect.CreateClickThroughFullScreenWindow();
-            blurWindow.Width = width;
-            blurWindow.Height = height;
-            blurWindow.Left = bounds.Left + (bounds.Width - width) / 2.0;
-            blurWindow.Top = bounds.Top + (bounds.Height - height) / 2.0;
-            blurWindow.Background = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0));
+            blurWindow.Content = imageControl;
             blurWindow.SourceInitialized += (_, _) =>
             {
                 var hwnd = new System.Windows.Interop.WindowInteropHelper(blurWindow).Handle;
-                NativeInterop.EnableWindowBlur(hwnd, false);
+                NativeInterop.SetWindowDisplayAffinity(hwnd, NativeInterop.WDA_EXCLUDEFROMCAPTURE);
             };
             blurWindow.Show();
         });
 
+        using var fullBmp = new System.Drawing.Bitmap(bounds.Width, bounds.Height, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+        using var fullG = System.Drawing.Graphics.FromImage(fullBmp);
+        using var smallBmp = new System.Drawing.Bitmap(capW, capH, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+        using var smallG = System.Drawing.Graphics.FromImage(smallBmp);
+        smallG.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.Bilinear;
+
         try
         {
-            await Task.Delay(TimeSpan.FromSeconds(context.Item.DurationSeconds), context.CancellationToken);
+            var end = DateTimeOffset.UtcNow.AddSeconds(context.Item.DurationSeconds);
+            while (DateTimeOffset.UtcNow < end && !context.CancellationToken.IsCancellationRequested)
+            {
+                fullG.CopyFromScreen(bounds.Left, bounds.Top, 0, 0, bounds.Size, System.Drawing.CopyPixelOperation.SourceCopy);
+                smallG.DrawImage(fullBmp, 0, 0, capW, capH);
+
+                var rect = new System.Drawing.Rectangle(0, 0, capW, capH);
+                var bmpData = smallBmp.LockBits(rect, System.Drawing.Imaging.ImageLockMode.ReadOnly, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+                try
+                {
+                    await Application.Current.Dispatcher.InvokeAsync(() =>
+                    {
+                        if (writeable == null) return;
+                        writeable.WritePixels(
+                            new Int32Rect(0, 0, capW, capH),
+                            bmpData.Scan0,
+                            bmpData.Stride * capH,
+                            bmpData.Stride);
+                    });
+                }
+                finally
+                {
+                    smallBmp.UnlockBits(bmpData);
+                }
+
+                await Task.Delay(50, context.CancellationToken);
+            }
         }
         finally
         {

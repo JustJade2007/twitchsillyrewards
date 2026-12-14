@@ -27,8 +27,12 @@ public sealed class SoundClipConfig
 
 public sealed class AppConfig
 {
+    [JsonIgnore]
     public string ClientId { get; set; } = string.Empty;
+
+    [JsonIgnore]
     public string ClientSecret { get; set; } = string.Empty;
+
     public int RedirectPort { get; set; } = 8765;
     public string BroadcasterId { get; set; } = string.Empty;
     public string BroadcasterLogin { get; set; } = string.Empty;

@@ -2,6 +2,13 @@
 
 All notable changes to **Twitch Silly Rewards** will be documented in this file.
 
+## [0.1.5] - 2026-12-13
+
+### Fixed
+- **Fake Windows Error Button Text:** Overrode `TextBlock` foreground resources inside the fake error dialog so button text renders in crisp black instead of white-on-white.
+- **Blur Screen Effect:** Replaced the opaque DWM accent blur with a tunable, mild fullscreen Gaussian blur (`Light` radius `7`, `Heavy` radius `14`) that keeps games playable and click-through.
+- **Encrypted Local Credential Persistence:** Stored Twitch Client ID and Client Secret in `%LOCALAPPDATA%\TwitchSillyRewards\credentials.dat` encrypted with Windows DPAPI (`DataProtectionScope.CurrentUser`), migrating any legacy plaintext values automatically.
+
 ## [0.1.4] - 2026-12-13
 
 ### Added

@@ -194,4 +194,31 @@ public sealed class CoreTests
         Assert.True(TwitchSillyRewards.Effects.CloseGameEffect.IsExcludedNonGameProcess("discord"));
         Assert.False(TwitchSillyRewards.Effects.CloseGameEffect.IsExcludedNonGameProcess("eldenring"));
     }
+
+    [Fact]
+    public void CredentialStore_EncryptsAndRestoresClientIdAndSecret()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"tsr-test-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            var svc1 = new ConfigService(tempDir);
+            svc1.Current.ClientId = "test-client-id-123";
+            svc1.Current.ClientSecret = "super-secret-xyz";
+            svc1.Save();
+
+            var configJson = File.ReadAllText(Path.Combine(tempDir, "config.json"));
+            Assert.DoesNotContain("super-secret-xyz", configJson);
+            Assert.DoesNotContain("test-client-id-123", configJson);
+            Assert.True(File.Exists(Path.Combine(tempDir, "credentials.dat")));
+
+            var svc2 = new ConfigService(tempDir);
+            Assert.Equal("test-client-id-123", svc2.Current.ClientId);
+            Assert.Equal("super-secret-xyz", svc2.Current.ClientSecret);
+        }
+        finally
+        {
+            Directory.Delete(tempDir, recursive: true);
+        }
+    }
 }

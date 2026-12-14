@@ -2,8 +2,7 @@
 
 ## Local Credentials & Token Storage
 
-- **No hardcoded secrets:** Twitch `ClientId`, `ClientSecret`, and channel settings are stored locally in `config.json` (gitignored).
-- **Encrypted OAuth Tokens:** Access and refresh tokens are stored in `tokens.json` (gitignored) encrypted via Windows DPAPI (`ProtectedData.Protect` scoped to `DataProtectionScope.CurrentUser`).
+- **Encrypted Credentials & Tokens:** Twitch `ClientId` and `ClientSecret` are stored encrypted in `%LOCALAPPDATA%\TwitchSillyRewards\credentials.dat` (never in plaintext `config.json`), and OAuth access/refresh tokens are stored in `%LOCALAPPDATA%\TwitchSillyRewards\tokens.json` — both encrypted via Windows DPAPI (`ProtectedData.Protect` scoped to `DataProtectionScope.CurrentUser`).
 - **Local-Only HTTP Listener:** The built-in OAuth callback and OBS overlay server binds strictly to `http://localhost:<port>/`.
 
 ## Streamer & System Safety Controls

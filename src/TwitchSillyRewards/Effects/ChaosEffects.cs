@@ -45,6 +45,10 @@ public sealed class FakePopupOrGooseEffect : IEffectExecutor
                 Background = new SolidColorBrush(Color.FromRgb(240, 240, 240)),
                 Foreground = Brushes.Black
             };
+            dialog.Resources[typeof(TextBlock)] = new Style(typeof(TextBlock))
+            {
+                Setters = { new Setter(TextBlock.ForegroundProperty, Brushes.Black) }
+            };
 
             var root = new StackPanel { Margin = new Thickness(18) };
             var row = new DockPanel { Margin = new Thickness(0, 0, 0, 18) };
@@ -83,7 +87,13 @@ public sealed class FakePopupOrGooseEffect : IEffectExecutor
 
             var btn = new Button
             {
-                Content = parsed.ErrorButton,
+                Content = new TextBlock
+                {
+                    Text = parsed.ErrorButton,
+                    Foreground = Brushes.Black,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    HorizontalAlignment = HorizontalAlignment.Center
+                },
                 Background = new SolidColorBrush(Color.FromRgb(225, 225, 225)),
                 Foreground = Brushes.Black,
                 BorderBrush = new SolidColorBrush(Color.FromRgb(160, 160, 160)),

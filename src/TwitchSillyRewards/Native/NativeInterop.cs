@@ -27,6 +27,7 @@ public static partial class NativeInterop
     public const int WS_EX_TOOLWINDOW = 0x00000080;
     public const int WS_EX_LAYERED = 0x00080000;
     public const int WS_EX_NOACTIVATE = 0x08000000;
+    public const uint WDA_EXCLUDEFROMCAPTURE = 0x00000011;
 
     public const int ENUM_CURRENT_SETTINGS = -1;
     public const int DMDO_DEFAULT = 0;
@@ -211,6 +212,10 @@ public static partial class NativeInterop
 
     [DllImport("user32.dll")]
     public static extern int SetWindowLong(nint hWnd, int nIndex, int dwNewLong);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool SetWindowDisplayAffinity(nint hWnd, uint dwAffinity);
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     [return: MarshalAs(UnmanagedType.Bool)]

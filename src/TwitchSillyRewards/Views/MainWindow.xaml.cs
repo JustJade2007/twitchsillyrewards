@@ -389,6 +389,8 @@ public partial class MainWindow : Window
     private void SaveGeneralSettingsBtn_Click(object sender, RoutedEventArgs e)
     {
         var cfg = _configService.Current;
+        cfg.ClientId = ClientIdBox.Text.Trim();
+        cfg.ClientSecret = ClientSecretBox.Password.Trim();
         cfg.PauseRewardsOnClose = PauseOnCloseCheck.IsChecked == true;
         cfg.SweepOfflineRedemptionsOnStart = SweepOfflineCheck.IsChecked == true;
         cfg.ChatAnnouncementsEnabled = ChatAnnounceCheck.IsChecked == true;

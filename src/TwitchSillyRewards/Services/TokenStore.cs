@@ -20,8 +20,13 @@ public sealed class TokenStore
 
     public TokenStore(string? baseDirectory = null)
     {
-        var dir = baseDirectory ?? AppContext.BaseDirectory;
+        var dir = baseDirectory ?? AppDataPaths.GetDefaultDirectory();
+        Directory.CreateDirectory(dir);
         _tokenPath = Path.Combine(dir, "tokens.json");
+        if (baseDirectory == null)
+        {
+            AppDataPaths.MigrateLegacyFileIfNeeded("tokens.json", _tokenPath);
+        }
     }
 
     public StoredTokens? Load()
