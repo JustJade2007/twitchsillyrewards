@@ -2,6 +2,12 @@
 
 All notable changes to **Twitch Silly Rewards** will be documented in this file.
 
+## [0.1.4] - 2026-12-13
+
+### Added
+- Custom **Twitch Silly Rewards** logo (`assets/logo.png`, Windows `.exe` / window icon `app.ico`) and banner (`assets/banner.png`).
+- Integrated the logo into the application window/title bar and the banner into the Dashboard and `README.md`.
+
 ## [0.1.3] - 2026-12-13
 
 ### Added
