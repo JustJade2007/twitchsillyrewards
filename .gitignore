@@ -1,0 +1,32 @@
+# Build outputs
+bin/
+obj/
+out/
+dist/*.exe
+dist/*.pdb
+dist/*.dll
+dist/*.json
+*.user
+*.suo
+
+# Local user configs, tokens, sounds, logs
+config.json
+tokens.json
+*.local.json
+sounds/
+logs/
+
+# Signing keys and release staging
+.keys/
+.jade-tools/
+.jade-release/
+.jade-backup/
+*.jade-new
+
+# IDE and assistant configs
+.vs/
+.vscode/
+.idea/
+.gemini/
+.antigravity/
+.agent/

@@ -1,0 +1,128 @@
+using TwitchSillyRewards.Models;
+using TwitchSillyRewards.Services;
+using TwitchSillyRewards.Services.Twitch;
+using Xunit;
+
+namespace TwitchSillyRewards.Tests;
+
+public sealed class CoreTests
+{
+    [Fact]
+    public void SlurCensor_ReplacesSlursAndCustomWordsWithHashes()
+    {
+        var censor = new SlurCensorService(["badword"]);
+        var output = censor.Censor("hello f@g and badword world");
+        Assert.Equal("hello ### and ### world", output);
+    }
+
+    [Fact]
+    public void ViewerInputParser_SwapKeys_ParsesBAndA()
+    {
+        var cfg = new AppConfig();
+        var censor = new SlurCensorService();
+        var effect = cfg.Effects[EffectIds.SwapKeys];
+
+        var res = ViewerInputParser.ParseForEffect(effect, "B and A", cfg, censor);
+        Assert.True(res.Success);
+        Assert.Equal("B", res.Value!.SwapKeyAName);
+        Assert.Equal("A", res.Value.SwapKeyBName);
+    }
+
+    [Fact]
+    public void ViewerInputParser_SwapKeys_RejectsBadFormatWithExample()
+    {
+        var cfg = new AppConfig();
+        var censor = new SlurCensorService();
+        var effect = cfg.Effects[EffectIds.SwapKeys];
+
+        var res = ViewerInputParser.ParseForEffect(effect, "onlyonekey", cfg, censor);
+        Assert.False(res.Success);
+        Assert.Contains("B and A", res.ErrorWithExample);
+    }
+
+    [Fact]
+    public void ViewerInputParser_DisableKey_RejectsProtectedKey()
+    {
+        var cfg = new AppConfig();
+        var censor = new SlurCensorService();
+        var effect = cfg.Effects[EffectIds.DisableKey];
+
+        var res = ViewerInputParser.ParseForEffect(effect, "Escape", cfg, censor);
+        Assert.False(res.Success);
+        Assert.Contains("protected", res.ErrorWithExample, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void ViewerInputParser_Audio_ListsAvailableSoundsOnUnknownSound()
+    {
+        var cfg = new AppConfig
+        {
+            Sounds =
+            [
+                new SoundClipConfig { Name = "vineboom", FilePath = "vineboom.wav" },
+                new SoundClipConfig { Name = "airhorn", FilePath = "airhorn.mp3" }
+            ]
+        };
+        var censor = new SlurCensorService();
+        var effect = cfg.Effects[EffectIds.AudioChaos];
+
+        var res = ViewerInputParser.ParseForEffect(effect, "unknownclip", cfg, censor);
+        Assert.False(res.Success);
+        Assert.Contains("vineboom", res.ErrorWithExample);
+        Assert.Contains("airhorn", res.ErrorWithExample);
+    }
+
+    [Fact]
+    public void ViewerInputParser_FakeError_ParsesAndCensorsAllFields()
+    {
+        var cfg = new AppConfig();
+        var censor = new SlurCensorService(["badword"]);
+        var effect = cfg.Effects[EffectIds.FakePopupOrGoose];
+
+        var res = ViewerInputParser.ParseForEffect(effect, "Alert | You are badword | Close", cfg, censor);
+        Assert.True(res.Success);
+        Assert.Equal("Alert", res.Value!.ErrorTitle);
+        Assert.Equal("You are ###", res.Value.ErrorMessage);
+        Assert.Equal("Close", res.Value.ErrorButton);
+    }
+
+    [Fact]
+    public void PromptBuilder_Enforces200CharTwitchLimit()
+    {
+        var cfg = new AppConfig();
+        for (int i = 0; i < 40; i++)
+        {
+            cfg.Sounds.Add(new SoundClipConfig { Name = $"soundeffect{i}" });
+        }
+
+        var prompt = PromptBuilderService.BuildRewardPrompt(cfg.Effects[EffectIds.AudioChaos], cfg.Sounds);
+        Assert.True(prompt.Length <= PromptBuilderService.TwitchMaxPromptLength);
+    }
+
+    [Fact]
+    public void AutoLinkRewards_MatchesByKeywordsAndTracksManagedState()
+    {
+        var effects = EffectDefaults.CreateDefaultEffects();
+        var all = new List<TwitchRewardInfo>
+        {
+            new() { Id = "r1", Title = "Invert Mouse" },
+            new() { Id = "r2", Title = "Swap Movement Keys" }
+        };
+        var manageable = new List<TwitchRewardInfo> { all[0] };
+
+        int linked = TwitchApiService.AutoLinkRewards(effects, all, manageable);
+        Assert.Equal(2, linked);
+        Assert.Equal("r1", effects[EffectIds.InvertMouse].LinkedRewardId);
+        Assert.True(effects[EffectIds.InvertMouse].IsAppManagedReward);
+        Assert.Equal("r2", effects[EffectIds.SwapKeys].LinkedRewardId);
+        Assert.False(effects[EffectIds.SwapKeys].IsAppManagedReward);
+    }
+
+    [Fact]
+    public void UpdateService_SemVerComparison_DetectsNewerVersion()
+    {
+        Assert.True(UpdateService.IsNewerSemVer("0.1.0", "0.1.1"));
+        Assert.True(UpdateService.IsNewerSemVer("0.1.0", "v0.2.0"));
+        Assert.False(UpdateService.IsNewerSemVer("0.1.0", "0.1.0"));
+    }
+}

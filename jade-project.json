@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "appId": "twitch-silly-rewards",
+  "appName": "Twitch Silly Rewards",
+  "repo": "JustJade2007/twitchsillyrewards",
+  "executableName": "TwitchSillyRewards.exe",
+  "channel": "stable",
+  "checkMode": "preLaunch",
+  "verifyLocalExe": true,
+  "autoUpdate": true,
+  "catalogUrl": "https://justjade.cc/launcher/catalog.json",
+  "websiteUrl": "https://justjade.cc",
+  "preserveProtectedOnUninstall": true,
+  "protectedPaths": [
+    "config.json",
+    "tokens.json",
+    "sounds/",
+    "logs/"
+  ],
+  "managedFiles": []
+}

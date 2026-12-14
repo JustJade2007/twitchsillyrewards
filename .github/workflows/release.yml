@@ -1,0 +1,106 @@
+name: Release from Changelog
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+    types:
+      - closed
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.event_name != 'pull_request' || github.event.pull_request.merged == true
+    runs-on: windows-latest
+
+    env:
+      APP_ID: "twitch-silly-rewards"
+      EXE_PATH: "dist/TwitchSillyRewards.exe"
+      PROJECT_CONFIG: "jade-project.json"
+      JADE_ADMIN_REPO: "JustJade2007/Jade-s-Launcher"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Parse version and notes from CHANGELOG.md
+        id: changelog
+        shell: pwsh
+        run: |
+          $content = Get-Content -Path "CHANGELOG.md" -Raw
+          $pattern = '(?ms)^##\s+\[?([0-9]+\.[0-9]+\.[0-9]+)\]?[^\r\n]*\r?\n(.*?)(?=^##\s+|\z)'
+          $match = [regex]::Match($content, $pattern)
+          if (-not $match.Success) {
+            throw "Could not find a version heading (e.g. '## [0.1.0]') in CHANGELOG.md"
+          }
+          $version = $match.Groups[1].Value.Trim()
+          $tag = "v$version"
+          $notes = $match.Groups[2].Value.Trim()
+          if ([string]::IsNullOrWhiteSpace($notes)) {
+            $notes = "Release $tag"
+          }
+
+          $existingTag = git tag -l $tag
+          $exists = -not [string]::IsNullOrWhiteSpace($existingTag)
+
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "exists=$exists" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          Set-Content -Path ".release-notes.md" -Value $notes -Encoding utf8
+          Write-Host "Parsed version: $version (tag: $tag, already exists: $exists)"
+
+      - name: Setup .NET 9
+        if: steps.changelog.outputs.exists == 'False'
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Run tests and build executable
+        if: steps.changelog.outputs.exists == 'False'
+        shell: pwsh
+        run: |
+          powershell -ExecutionPolicy Bypass -File .\build.ps1 -Version "${{ steps.changelog.outputs.version }}"
+
+      - name: Sign release manifest with Just Jade Launcher (when secret is configured)
+        if: steps.changelog.outputs.exists == 'False' && secrets.JADE_SIGNING_PRIVATE_KEY != ''
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download --repo "$env:JADE_ADMIN_REPO" --pattern "JadeAdmin.exe" --dir ".jade-tools"
+          $signArgs = @(
+            "release", "sign",
+            "--exe", $env:EXE_PATH,
+            "--app-id", $env:APP_ID,
+            "--repo", "${{ github.repository }}",
+            "--version", "${{ steps.changelog.outputs.tag }}",
+            "--channel", "stable",
+            "--key", "${{ secrets.JADE_SIGNING_PRIVATE_KEY }}",
+            "--out", ".jade-release"
+          )
+          if ($env:PROJECT_CONFIG -and (Test-Path $env:PROJECT_CONFIG)) {
+            $signArgs += @("--project-config", $env:PROJECT_CONFIG)
+          }
+          & .\.jade-tools\JadeAdmin.exe @signArgs
+
+      - name: Publish GitHub Release
+        if: steps.changelog.outputs.exists == 'False'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.changelog.outputs.tag }}
+          name: "Twitch Silly Rewards ${{ steps.changelog.outputs.tag }}"
+          body_path: .release-notes.md
+          files: |
+            dist/TwitchSillyRewards.exe
+            Launch-TwitchSillyRewards.bat
+            .jade-release/*
