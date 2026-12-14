@@ -256,6 +256,49 @@ public sealed class TwitchApiService
         return resp.IsSuccessStatusCode;
     }
 
+    public async Task<(bool Success, int StatusCode, string Detail)> DeleteCustomRewardAsync(EffectConfig effect, CancellationToken ct = default)
+    {
+        var broadcasterId = _configService.Current.BroadcasterId;
+        if (string.IsNullOrWhiteSpace(broadcasterId) || string.IsNullOrWhiteSpace(effect.LinkedRewardId))
+        {
+            return (false, 0, "Reward is not linked or Twitch is not connected.");
+        }
+
+        await _authService.EnsureValidTokenAsync(ct);
+
+        var url = $"https://api.twitch.tv/helix/channel_points/custom_rewards?broadcaster_id={Uri.EscapeDataString(broadcasterId)}&id={Uri.EscapeDataString(effect.LinkedRewardId)}";
+        using var req = CreateAuthorizedRequest(HttpMethod.Delete, url);
+        using var resp = await _http.SendAsync(req, ct);
+
+        if (resp.StatusCode == System.Net.HttpStatusCode.Unauthorized && await _authService.RefreshTokenAsync(ct))
+        {
+            using var retryReq = CreateAuthorizedRequest(HttpMethod.Delete, url);
+            using var retryResp = await _http.SendAsync(retryReq, ct);
+            if (retryResp.IsSuccessStatusCode)
+            {
+                ClearRewardLink(effect);
+                return (true, (int)retryResp.StatusCode, string.Empty);
+            }
+            return (false, (int)retryResp.StatusCode, await retryResp.Content.ReadAsStringAsync(ct));
+        }
+
+        if (resp.IsSuccessStatusCode)
+        {
+            ClearRewardLink(effect);
+            return (true, (int)resp.StatusCode, string.Empty);
+        }
+
+        return (false, (int)resp.StatusCode, await resp.Content.ReadAsStringAsync(ct));
+    }
+
+    private void ClearRewardLink(EffectConfig effect)
+    {
+        effect.LinkedRewardId = null;
+        effect.LinkedRewardTitle = null;
+        effect.IsAppManagedReward = false;
+        _configService.Save();
+    }
+
     public async Task<bool> SetRewardPausedAsync(string rewardId, bool isPaused, CancellationToken ct = default)
     {
         var broadcasterId = _configService.Current.BroadcasterId;

@@ -155,7 +155,8 @@
                         <TextBlock Text="Effects &amp; Twitch Rewards" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" />
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                             <Button Content="Sync Rewards from Twitch" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="SyncRewardsBtn_Click" />
-                            <Button Content="Create Missing on Twitch" Style="{StaticResource PrimaryButtonStyle}" Click="CreateAllMissingBtn_Click" />
+                            <Button Content="Create Missing on Twitch" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0" Click="CreateAllMissingBtn_Click" />
+                            <Button Content="Remove All from Twitch" Style="{StaticResource DangerButtonStyle}" Click="RemoveAllRewardsBtn_Click" />
                         </StackPanel>
                     </DockPanel>
 
@@ -185,7 +186,8 @@
                                                 <StackPanel Orientation="Horizontal">
                                                     <Button Content="Configure" Style="{StaticResource SecondaryButtonStyle}" Padding="10,4" Margin="0,0,6,0" Tag="{Binding Id}" Click="SelectEffectBtn_Click" />
                                                     <Button Content="Test" Style="{StaticResource PrimaryButtonStyle}" Padding="10,4" Margin="0,0,6,0" Tag="{Binding Id}" Click="TestEffectBtn_Click" />
-                                                    <Button Content="Create" Style="{StaticResource SecondaryButtonStyle}" Padding="10,4" Tag="{Binding Id}" Click="CreateSingleRewardBtn_Click" />
+                                                    <Button Content="Create" Style="{StaticResource SecondaryButtonStyle}" Padding="10,4" Margin="0,0,6,0" Tag="{Binding Id}" Click="CreateSingleRewardBtn_Click" />
+                                                    <Button Content="Remove" Style="{StaticResource DangerButtonStyle}" Padding="10,4" Tag="{Binding Id}" Click="RemoveSingleRewardBtn_Click" />
                                                 </StackPanel>
                                             </StackPanel>
                                         </Border>

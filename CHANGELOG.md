@@ -2,6 +2,11 @@
 
 All notable changes to **Twitch Silly Rewards** will be documented in this file.
 
+## [0.1.7] - 2026-12-13
+
+### Added
+- **Remove Twitch Rewards:** Added **Remove** on each effect card and **Remove All from Twitch** in the **Effects & Rewards** view to delete app-managed Channel Point rewards directly from Twitch.
+
 ## [0.1.6] - 2026-12-13
 
 ### Fixed

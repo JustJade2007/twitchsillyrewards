@@ -268,6 +268,74 @@ public partial class MainWindow : Window
         MessageBox.Show($"Created {createdCount} missing reward(s) on Twitch.", "Create Rewards", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
+    private async void RemoveSingleRewardBtn_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string id } || !_configService.Current.Effects.TryGetValue(id, out var effect))
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(effect.LinkedRewardId))
+        {
+            MessageBox.Show("This effect is not currently linked to a Twitch reward.", "Remove Reward", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var confirm = MessageBox.Show(
+            $"Delete \"{effect.LinkedRewardTitle ?? effect.DisplayName}\" from your Twitch Channel Points?",
+            "Remove Twitch Reward",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning);
+        if (confirm != MessageBoxResult.Yes) return;
+
+        var (ok, status, detail) = await _apiService.DeleteCustomRewardAsync(effect);
+        LoadUiFromConfig();
+        if (!ok)
+        {
+            var msg = status == 403
+                ? "Twitch only allows deleting rewards that were created by this app. Rewards created manually in the Twitch Dashboard must be deleted there."
+                : $"Failed to remove reward (HTTP {status}): {detail}";
+            MessageBox.Show(msg, "Remove Reward", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private async void RemoveAllRewardsBtn_Click(object sender, RoutedEventArgs e)
+    {
+        var linked = _configService.Current.Effects.Values
+            .Where(x => !string.IsNullOrWhiteSpace(x.LinkedRewardId))
+            .ToList();
+
+        if (linked.Count == 0)
+        {
+            MessageBox.Show("No linked Twitch rewards to remove.", "Remove All Rewards", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var confirm = MessageBox.Show(
+            $"Delete all {linked.Count} linked app-managed reward(s) from your Twitch Channel Points?",
+            "Remove All Twitch Rewards",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning);
+        if (confirm != MessageBoxResult.Yes) return;
+
+        int removed = 0;
+        int skippedDashboard = 0;
+        foreach (var effect in linked)
+        {
+            var (ok, status, _) = await _apiService.DeleteCustomRewardAsync(effect);
+            if (ok) removed++;
+            else if (status == 403) skippedDashboard++;
+        }
+
+        LoadUiFromConfig();
+        var summary = $"Removed {removed} reward(s) from Twitch.";
+        if (skippedDashboard > 0)
+        {
+            summary += $"\n{skippedDashboard} Dashboard-created reward(s) could not be deleted by the app (delete them in the Twitch Dashboard).";
+        }
+        MessageBox.Show(summary, "Remove All Rewards", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
     private void AddSoundBtn_Click(object sender, RoutedEventArgs e)
     {
         var dlg = new OpenFileDialog
