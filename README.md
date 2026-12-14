@@ -28,6 +28,31 @@ A local-first Windows desktop app (**C# / .NET 9 WPF**) for Twitch Channel Point
 
 ---
 
+## Built-In Effects (18)
+
+| # | Effect | Category | What It Does | Viewer Input Format / Example |
+|---|---|---|---|---|
+| 1 | **Invert Mouse X/Y** | Mouse | Inverts horizontal, vertical, or both mouse axes | `X`, `Y`, or `Both` (e.g. `Both`) |
+| 2 | **Mouse DPI Chaos** | Mouse | Randomly spikes or drops mouse sensitivity | *(No input required)* |
+| 3 | **Disable a Key** | Keyboard | Temporarily blocks a chosen keyboard key | `<Key>` (e.g. `Space` or `R`) |
+| 4 | **Swap Keys** | Keyboard | Swaps two keyboard keys in real time | `<Key1> and <Key2>` (e.g. `B and A`, `W/S`) |
+| 5 | **Force Random Inputs** | Keyboard | Periodically presses random keys (jump, crouch, reload) | `<Key1>, <Key2>` (e.g. `Space, R, C`) |
+| 6 | **Alt+Tab / Minimize** | Window | Minimizes the active window or triggers `Alt+Tab` | `Minimize` or `AltTab` (e.g. `AltTab`) |
+| 7 | **Close Game** | Window | Closes the running game (never closes OBS, Discord, or browsers) | *(No input required)* |
+| 8 | **Sound / TTS / Mute** | Audio | Plays a sound alert from your library, reads TTS, or mutes PC audio | `<sound>`, `mute`, or `tts <message>` |
+| 9 | **Invert Colors / Grayscale** | Display | Applies a fullscreen color invert or grayscale filter | `Invert` or `Grayscale` |
+| 10 | **Rotate Screen 180°** | Display | Flips the primary monitor upside down temporarily | *(No input required)* |
+| 11 | **Flashbang / Vignette / Dim** | Display | Click-through flashbang (with bundled flashbang audio & volume), dark vignette, or screen dim | `Flashbang`, `Vignette`, or `Dim` |
+| 12 | **Blur Screen** | Display | Click-through mild fullscreen blur so games stay playable | `Light` or `Heavy` |
+| 13 | **Fake Error / Desktop Goose** | Chaos | Spawns a custom Windows error popup (censored `###`) or a Desktop Goose | `Title \| Message \| Button` or `goose` |
+| 14 | **Windows Key Spam / Controller** | Chaos | Repeatedly presses the Windows key or cycles virtual controller | *(No input required)* |
+| 15 | **End Stream / Turn Off PC** | Chaos | Closes OBS/Streamlabs or shuts down/sleeps PC after a cancellable countdown *(off by default)* | `EndStream`, `Shutdown`, or `Sleep` |
+| 16 | **Timeout a Viewer** | Chaos | Times out a viewer (protects Broadcaster, Mods, VIPs, and Subs) | `<username>` (e.g. `someviewer`) |
+| 17 | **Emote / Sub / Follower Only (10m)** | Chaos | Switches Twitch chat mode for 10 minutes and restores it afterward | `Emote`, `Sub`, or `Follower` |
+| 18 | **Play Ads** | Chaos | Runs a Twitch commercial break on your channel | `30`, `60`, `90`, `120`, `150`, or `180` |
+
+---
+
 ## Quick Start
 
 1. **Create a Twitch Developer Application** at <https://dev.twitch.tv/console/apps>:
