@@ -345,6 +345,7 @@ public sealed class EffectQueueService : IDisposable
                 Item = item,
                 Config = cfg,
                 HookManager = _hookManager,
+                ApiService = _apiService,
                 LogInfo = msg => Log("Info", item.Effect.DisplayName, item.Redemption.ViewerName, string.Empty, msg),
                 CancellationToken = linkedCts.Token
             };
@@ -380,6 +381,10 @@ public sealed class EffectQueueService : IDisposable
             if (!item.Redemption.IsTest && item.Effect.AutoRefundOnFail)
             {
                 await TryUpdateRedemptionStatusAsync(item.Effect, item.Redemption.RewardId, item.Redemption.RedemptionId, item.Redemption.ViewerName, "CANCELED");
+                if (cfg.ChatAnnouncementsEnabled)
+                {
+                    await _apiService.SendChatMessageAsync($"@{item.Redemption.ViewerName} {ex.Message} Your points were refunded.");
+                }
             }
             Log("Error", item.Effect.DisplayName, item.Redemption.ViewerName, item.Parsed.CensoredComment, $"Failed: {ex.Message}");
         }

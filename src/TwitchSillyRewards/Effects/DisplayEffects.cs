@@ -236,6 +236,8 @@ public sealed class ScreenOverlayEffect : IEffectExecutor
             Topmost = true,
             ShowInTaskbar = false,
             ShowActivated = false,
+            IsHitTestVisible = false,
+            Focusable = false,
             Left = bounds.Left,
             Top = bounds.Top,
             Width = bounds.Width,
@@ -247,7 +249,10 @@ public sealed class ScreenOverlayEffect : IEffectExecutor
         {
             var hwnd = new System.Windows.Interop.WindowInteropHelper(win).Handle;
             int exStyle = NativeInterop.GetWindowLong(hwnd, NativeInterop.GWL_EXSTYLE);
-            NativeInterop.SetWindowLong(hwnd, NativeInterop.GWL_EXSTYLE, exStyle | NativeInterop.WS_EX_TRANSPARENT | NativeInterop.WS_EX_TOOLWINDOW);
+            NativeInterop.SetWindowLong(
+                hwnd,
+                NativeInterop.GWL_EXSTYLE,
+                exStyle | NativeInterop.WS_EX_LAYERED | NativeInterop.WS_EX_TRANSPARENT | NativeInterop.WS_EX_NOACTIVATE | NativeInterop.WS_EX_TOOLWINDOW);
         };
 
         return win;
@@ -265,12 +270,23 @@ public sealed class BlurScreenEffect : IEffectExecutor
 
         await Application.Current.Dispatcher.InvokeAsync(() =>
         {
+            var bounds = System.Windows.Forms.Screen.PrimaryScreen?.Bounds
+                ?? new System.Drawing.Rectangle(0, 0, 1920, 1080);
+
+            double scale = heavy ? 0.68 : 0.50;
+            double width = bounds.Width * scale;
+            double height = bounds.Height * scale;
+
             blurWindow = ScreenOverlayEffect.CreateClickThroughFullScreenWindow();
+            blurWindow.Width = width;
+            blurWindow.Height = height;
+            blurWindow.Left = bounds.Left + (bounds.Width - width) / 2.0;
+            blurWindow.Top = bounds.Top + (bounds.Height - height) / 2.0;
             blurWindow.Background = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0));
             blurWindow.SourceInitialized += (_, _) =>
             {
                 var hwnd = new System.Windows.Interop.WindowInteropHelper(blurWindow).Handle;
-                NativeInterop.EnableWindowBlur(hwnd, heavy);
+                NativeInterop.EnableWindowBlur(hwnd, false);
             };
             blurWindow.Show();
         });

@@ -79,7 +79,7 @@ public sealed class RandomInputsEffect : IEffectExecutor
         while (DateTimeOffset.UtcNow < end && !context.CancellationToken.IsCancellationRequested)
         {
             int vk = keys[Random.Shared.Next(keys.Count)];
-            NativeInterop.SendKeyPress(vk);
+            await NativeInterop.SendKeyPressAsync(vk, 80, context.CancellationToken);
 
             int jitter = Random.Shared.Next(baseInterval / 2, baseInterval + baseInterval / 2);
             var remaining = (end - DateTimeOffset.UtcNow).TotalMilliseconds;

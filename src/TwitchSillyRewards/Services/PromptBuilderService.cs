@@ -54,9 +54,25 @@ public static class PromptBuilderService
                     ? $"Spawns a Desktop Goose for {effect.DurationSeconds}s."
                     : "Spawns a fake Windows error popup.",
 
-            EffectIds.CapsLockOrController => effect.ChaosMode == ChaosMode.CapsLockSpam
-                ? $"Rapidly spams Caps Lock for {effect.DurationSeconds}s."
+            EffectIds.CapsLockOrController => effect.ChaosMode == ChaosMode.WinKeySpam
+                ? $"Repeatedly presses the Windows key for {effect.DurationSeconds}s."
                 : $"Cycles virtual controller connection for {effect.DurationSeconds}s.",
+
+            EffectIds.EndStreamOrShutdown => effect.AllowViewerChoice
+                ? "Ends the stream or shuts down PC! Type: EndStream or Shutdown"
+                : $"Triggers {effect.PowerMode} after a {effect.DurationSeconds}s countdown.",
+
+            EffectIds.TimeoutViewer => $"Times out a non-VIP/Mod/Sub viewer for {effect.DurationSeconds}s. Format: <username>",
+
+            EffectIds.ChatModeChange => effect.AllowViewerChoice
+                ? "Sets chat mode for 10m! Type: Emote, Sub, or Follower (Ex: Emote)"
+                : $"Sets chat to {effect.ChatMode} for {effect.DurationSeconds / 60}m.",
+
+            EffectIds.PlayAds => effect.AllowViewerChoice
+                ? "Runs a Twitch ad break! Type length: 30, 60, 90, 120, 150, or 180"
+                : $"Runs a {effect.AdLengthSeconds}s Twitch ad break.",
+
+            EffectIds.CloseGame => "Closes the currently running game!",
 
             _ => effect.Description
         };

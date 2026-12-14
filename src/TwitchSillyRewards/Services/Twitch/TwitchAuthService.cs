@@ -15,7 +15,13 @@ public sealed class TwitchAuthService
         "channel:read:redemptions",
         "channel:manage:redemptions",
         "user:write:chat",
-        "chat:edit"
+        "chat:edit",
+        "moderator:manage:banned_users",
+        "channel:read:vips",
+        "moderation:read",
+        "channel:read:subscriptions",
+        "moderator:manage:chat_settings",
+        "channel:edit:commercial"
     ];
 
     private readonly ConfigService _configService;

@@ -152,4 +152,46 @@ public sealed class CoreTests
         int expected = Environment.Is64BitProcess ? 40 : 28;
         Assert.Equal(expected, System.Runtime.InteropServices.Marshal.SizeOf<TwitchSillyRewards.Native.NativeInterop.INPUT>());
     }
+
+    [Fact]
+    public void ViewerInputParser_NewStreamAndGameEffects_ParseCorrectly()
+    {
+        var cfg = new AppConfig();
+        var censor = new SlurCensorService();
+
+        var timeoutOk = ViewerInputParser.ParseForEffect(cfg.Effects[EffectIds.TimeoutViewer], "@someviewer", cfg, censor);
+        Assert.True(timeoutOk.Success);
+        Assert.Equal("someviewer", timeoutOk.Value!.TargetUsername);
+
+        var timeoutBad = ViewerInputParser.ParseForEffect(cfg.Effects[EffectIds.TimeoutViewer], "bad user!", cfg, censor);
+        Assert.False(timeoutBad.Success);
+
+        var chatEmoji = ViewerInputParser.ParseForEffect(cfg.Effects[EffectIds.ChatModeChange], "emoji", cfg, censor);
+        Assert.True(chatEmoji.Success);
+        Assert.Equal(TwitchChatMode.EmoteOnly, chatEmoji.Value!.ChatMode);
+
+        var chatSub = ViewerInputParser.ParseForEffect(cfg.Effects[EffectIds.ChatModeChange], "sub", cfg, censor);
+        Assert.True(chatSub.Success);
+        Assert.Equal(TwitchChatMode.SubOnly, chatSub.Value!.ChatMode);
+
+        var adsOk = ViewerInputParser.ParseForEffect(cfg.Effects[EffectIds.PlayAds], "60", cfg, censor);
+        Assert.True(adsOk.Success);
+        Assert.Equal(60, adsOk.Value!.AdLengthSeconds);
+
+        var adsBad = ViewerInputParser.ParseForEffect(cfg.Effects[EffectIds.PlayAds], "45", cfg, censor);
+        Assert.False(adsBad.Success);
+
+        var powerOk = ViewerInputParser.ParseForEffect(cfg.Effects[EffectIds.EndStreamOrShutdown], "shutdown", cfg, censor);
+        Assert.True(powerOk.Success);
+        Assert.Equal(PowerActionMode.ShutdownPc, powerOk.Value!.PowerMode);
+    }
+
+    [Fact]
+    public void CloseGameEffect_ExcludesSystemAndStreamingApps()
+    {
+        Assert.True(TwitchSillyRewards.Effects.CloseGameEffect.IsExcludedNonGameProcess("obs64"));
+        Assert.True(TwitchSillyRewards.Effects.CloseGameEffect.IsExcludedNonGameProcess("chrome"));
+        Assert.True(TwitchSillyRewards.Effects.CloseGameEffect.IsExcludedNonGameProcess("discord"));
+        Assert.False(TwitchSillyRewards.Effects.CloseGameEffect.IsExcludedNonGameProcess("eldenring"));
+    }
 }

@@ -2,6 +2,21 @@
 
 All notable changes to **Twitch Silly Rewards** will be documented in this file.
 
+## [0.1.3] - 2026-12-13
+
+### Added
+- **End Stream / Turn Off PC:** Closes OBS/Streamlabs or initiates PC shutdown/sleep after a cancellable countdown.
+- **Timeout a Viewer:** Times out a viewer while strictly protecting Moderators, VIPs, Subscribers, and the Broadcaster (auto-refunds with a chat message if protected).
+- **Emote / Sub / Follower Only (10m):** Switches Twitch chat mode for 10 minutes and automatically restores it afterward.
+- **Play Ads:** Triggers a Twitch commercial break (`30`–`180` seconds).
+- **Close Game:** Targets and closes the running game process while excluding OBS, browsers, Discord, and system tools.
+
+### Fixed
+- **Force Random Inputs:** Held key presses briefly (`SendKeyPressAsync`) so games reliably register jump/crouch/reload inputs.
+- **Fake Windows Error Popup:** Explicitly set black foreground/button text so it is readable on the light dialog background.
+- **Windows Key Spam:** Replaced Caps Lock spam with Windows Key (`VK_LWIN`) spam.
+- **Blur Screen & Overlays:** Made Blur Screen a smaller centered translucent window and enforced `WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE` across all overlays so games stay clickable.
+
 ## [0.1.2] - 2026-12-13
 
 ### Fixed

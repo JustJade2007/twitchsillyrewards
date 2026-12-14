@@ -189,6 +189,8 @@ public partial class MainWindow : Window
         CfgRequireInput.IsChecked = effect.RequireViewerInput;
         CfgAudioModeBox.SelectedItem = effect.AudioMode;
         CfgAudioModeBox.IsEnabled = effect.Id == EffectIds.AudioChaos;
+        CfgTargetGameBox.Text = effect.TargetGameProcessName;
+        CfgTargetGameBox.IsEnabled = effect.Id == EffectIds.CloseGame;
         UpdatePromptPreview();
     }
 
@@ -211,6 +213,7 @@ public partial class MainWindow : Window
         _selectedEffect.AllowViewerChoice = CfgAllowViewerChoice.IsChecked == true;
         _selectedEffect.RequireViewerInput = CfgRequireInput.IsChecked == true;
         if (CfgAudioModeBox.SelectedItem is AudioEffectMode am) _selectedEffect.AudioMode = am;
+        _selectedEffect.TargetGameProcessName = CfgTargetGameBox.Text.Trim();
 
         _configService.Save();
         UpdatePromptPreview();

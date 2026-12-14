@@ -220,6 +220,9 @@
                                     <TextBlock Text="Audio Mode (for Sound/TTS/Mute)" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
                                     <ComboBox x:Name="CfgAudioModeBox" Margin="0,4,0,10" />
 
+                                    <TextBlock Text="Target Game Process (optional, for Close Game)" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                                    <TextBox x:Name="CfgTargetGameBox" Margin="0,4,0,10" />
+
                                     <TextBlock Text="Test Input (optional)" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
                                     <TextBox x:Name="CfgTestInputBox" Margin="0,4,0,10" />
 

@@ -370,4 +370,103 @@ public sealed class TwitchApiService
         using var resp = await _http.SendAsync(req, ct);
         return resp.IsSuccessStatusCode;
     }
+
+    public async Task<(string Id, string Login)?> GetUserByLoginAsync(string login, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(login)) return null;
+        var clean = login.Trim().TrimStart('@');
+        var url = $"https://api.twitch.tv/helix/users?login={Uri.EscapeDataString(clean)}";
+        using var req = CreateAuthorizedRequest(HttpMethod.Get, url);
+        using var resp = await _http.SendAsync(req, ct);
+        if (!resp.IsSuccessStatusCode) return null;
+
+        var json = await resp.Content.ReadAsStringAsync(ct);
+        using var doc = JsonDocument.Parse(json);
+        var data = doc.RootElement.GetProperty("data");
+        if (data.GetArrayLength() == 0) return null;
+
+        var u = data[0];
+        return (u.GetProperty("id").GetString() ?? string.Empty, u.GetProperty("login").GetString() ?? clean);
+    }
+
+    public async Task<bool> IsUserModeratorAsync(string userId, CancellationToken ct = default)
+    {
+        var broadcasterId = _configService.Current.BroadcasterId;
+        var url = $"https://api.twitch.tv/helix/moderation/moderators?broadcaster_id={Uri.EscapeDataString(broadcasterId)}&user_id={Uri.EscapeDataString(userId)}";
+        using var req = CreateAuthorizedRequest(HttpMethod.Get, url);
+        using var resp = await _http.SendAsync(req, ct);
+        if (!resp.IsSuccessStatusCode) return false;
+        var json = await resp.Content.ReadAsStringAsync(ct);
+        using var doc = JsonDocument.Parse(json);
+        return doc.RootElement.GetProperty("data").GetArrayLength() > 0;
+    }
+
+    public async Task<bool> IsUserVipAsync(string userId, CancellationToken ct = default)
+    {
+        var broadcasterId = _configService.Current.BroadcasterId;
+        var url = $"https://api.twitch.tv/helix/channels/vips?broadcaster_id={Uri.EscapeDataString(broadcasterId)}&user_id={Uri.EscapeDataString(userId)}";
+        using var req = CreateAuthorizedRequest(HttpMethod.Get, url);
+        using var resp = await _http.SendAsync(req, ct);
+        if (!resp.IsSuccessStatusCode) return false;
+        var json = await resp.Content.ReadAsStringAsync(ct);
+        using var doc = JsonDocument.Parse(json);
+        return doc.RootElement.GetProperty("data").GetArrayLength() > 0;
+    }
+
+    public async Task<bool> IsUserSubscriberAsync(string userId, CancellationToken ct = default)
+    {
+        var broadcasterId = _configService.Current.BroadcasterId;
+        var url = $"https://api.twitch.tv/helix/subscriptions?broadcaster_id={Uri.EscapeDataString(broadcasterId)}&user_id={Uri.EscapeDataString(userId)}";
+        using var req = CreateAuthorizedRequest(HttpMethod.Get, url);
+        using var resp = await _http.SendAsync(req, ct);
+        if (!resp.IsSuccessStatusCode) return false;
+        var json = await resp.Content.ReadAsStringAsync(ct);
+        using var doc = JsonDocument.Parse(json);
+        return doc.RootElement.GetProperty("data").GetArrayLength() > 0;
+    }
+
+    public async Task<(bool Success, string Detail)> TimeoutUserAsync(string userId, int durationSeconds, string reason, CancellationToken ct = default)
+    {
+        var broadcasterId = _configService.Current.BroadcasterId;
+        var url = $"https://api.twitch.tv/helix/moderation/bans?broadcaster_id={Uri.EscapeDataString(broadcasterId)}&moderator_id={Uri.EscapeDataString(broadcasterId)}";
+        var body = new
+        {
+            data = new
+            {
+                user_id = userId,
+                duration = Math.Clamp(durationSeconds, 1, 1209600),
+                reason = string.IsNullOrWhiteSpace(reason) ? "Timed out via Channel Points" : reason
+            }
+        };
+
+        using var req = CreateAuthorizedRequest(HttpMethod.Post, url, body);
+        using var resp = await _http.SendAsync(req, ct);
+        if (resp.IsSuccessStatusCode) return (true, string.Empty);
+        return (false, await resp.Content.ReadAsStringAsync(ct));
+    }
+
+    public async Task<(bool Success, string Detail)> UpdateChatSettingsAsync(object settingsBody, CancellationToken ct = default)
+    {
+        var broadcasterId = _configService.Current.BroadcasterId;
+        var url = $"https://api.twitch.tv/helix/chat/settings?broadcaster_id={Uri.EscapeDataString(broadcasterId)}&moderator_id={Uri.EscapeDataString(broadcasterId)}";
+        using var req = CreateAuthorizedRequest(HttpMethod.Patch, url, settingsBody);
+        using var resp = await _http.SendAsync(req, ct);
+        if (resp.IsSuccessStatusCode) return (true, string.Empty);
+        return (false, await resp.Content.ReadAsStringAsync(ct));
+    }
+
+    public async Task<(bool Success, string Detail)> StartCommercialAsync(int lengthSeconds, CancellationToken ct = default)
+    {
+        var broadcasterId = _configService.Current.BroadcasterId;
+        var body = new
+        {
+            broadcaster_id = broadcasterId,
+            length = lengthSeconds
+        };
+
+        using var req = CreateAuthorizedRequest(HttpMethod.Post, "https://api.twitch.tv/helix/channels/commercial", body);
+        using var resp = await _http.SendAsync(req, ct);
+        if (resp.IsSuccessStatusCode) return (true, string.Empty);
+        return (false, await resp.Content.ReadAsStringAsync(ct));
+    }
 }

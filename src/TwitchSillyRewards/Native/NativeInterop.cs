@@ -25,6 +25,8 @@ public static partial class NativeInterop
     public const int GWL_EXSTYLE = -20;
     public const int WS_EX_TRANSPARENT = 0x00000020;
     public const int WS_EX_TOOLWINDOW = 0x00000080;
+    public const int WS_EX_LAYERED = 0x00080000;
+    public const int WS_EX_NOACTIVATE = 0x08000000;
 
     public const int ENUM_CURRENT_SETTINGS = -1;
     public const int DMDO_DEFAULT = 0;
@@ -249,6 +251,19 @@ public static partial class NativeInterop
             U = new InputUnion { ki = new KEYBDINPUT { wVk = (ushort)vk, wScan = scan, dwFlags = extFlag | KEYEVENTF_KEYUP, dwExtraInfo = InjectedTag } }
         };
         SendInput(2, inputs, Marshal.SizeOf<INPUT>());
+    }
+
+    public static async Task SendKeyPressAsync(int vk, int holdMs = 80, CancellationToken ct = default)
+    {
+        SendKeyState(vk, true);
+        try
+        {
+            await Task.Delay(holdMs, ct);
+        }
+        finally
+        {
+            SendKeyState(vk, false);
+        }
     }
 
     public static void SendKeyState(int vk, bool keyDown)

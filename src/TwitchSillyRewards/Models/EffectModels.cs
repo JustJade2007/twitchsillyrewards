@@ -69,8 +69,25 @@ public enum PopupMode
 [JsonConverter(typeof(JsonStringEnumConverter))]
 public enum ChaosMode
 {
-    CapsLockSpam,
+    WinKeySpam,
     VirtualController
+}
+
+[JsonConverter(typeof(JsonStringEnumConverter))]
+public enum PowerActionMode
+{
+    EndStream,
+    ShutdownPc,
+    SleepPc,
+    ViewerChoice
+}
+
+[JsonConverter(typeof(JsonStringEnumConverter))]
+public enum TwitchChatMode
+{
+    EmoteOnly,
+    SubOnly,
+    FollowerOnly
 }
 
 public static class EffectIds
@@ -88,6 +105,11 @@ public static class EffectIds
     public const string BlurScreen = "blur-screen";
     public const string FakePopupOrGoose = "fake-popup-or-goose";
     public const string CapsLockOrController = "capslock-or-controller";
+    public const string EndStreamOrShutdown = "end-stream-or-shutdown";
+    public const string TimeoutViewer = "timeout-viewer";
+    public const string ChatModeChange = "chat-mode-change";
+    public const string PlayAds = "play-ads";
+    public const string CloseGame = "close-game";
 }
 
 public sealed class EffectConfig
@@ -144,8 +166,12 @@ public sealed class EffectConfig
     public string DefaultErrorMessage { get; set; } = "An unexpected skill issue occurred.";
     public string DefaultErrorButton { get; set; } = "OK";
 
-    // Chaos options
-    public ChaosMode ChaosMode { get; set; } = ChaosMode.CapsLockSpam;
+    // Chaos & Stream/Game options
+    public ChaosMode ChaosMode { get; set; } = ChaosMode.WinKeySpam;
+    public PowerActionMode PowerMode { get; set; } = PowerActionMode.EndStream;
+    public TwitchChatMode ChatMode { get; set; } = TwitchChatMode.EmoteOnly;
+    public int AdLengthSeconds { get; set; } = 60;
+    public string TargetGameProcessName { get; set; } = string.Empty;
 }
 
 public static class EffectDefaults
@@ -317,15 +343,75 @@ public static class EffectDefaults
             new()
             {
                 Id = EffectIds.CapsLockOrController,
-                DisplayName = "Caps Lock Spam / Controller",
-                Description = "Rapidly toggles Caps Lock or cycles virtual controller.",
+                DisplayName = "Windows Key Spam / Controller",
+                Description = "Repeatedly presses the Windows key or cycles virtual controller.",
                 Category = EffectCategory.Chaos,
                 DurationSeconds = 20,
                 DefaultCost = 400,
                 AllowViewerChoice = false,
-                ChaosMode = ChaosMode.CapsLockSpam,
-                IntervalMs = 250,
-                AutoLinkKeywords = ["caps lock", "capslock", "controller", "disconnect"]
+                ChaosMode = ChaosMode.WinKeySpam,
+                IntervalMs = 450,
+                AutoLinkKeywords = ["windows key", "win key", "start menu", "controller", "disconnect"]
+            },
+            new()
+            {
+                Id = EffectIds.EndStreamOrShutdown,
+                DisplayName = "End Stream / Turn Off PC",
+                Description = "Closes OBS/Streamlabs or shuts down the PC after a 5s countdown.",
+                Category = EffectCategory.Chaos,
+                Enabled = false,
+                DurationSeconds = 5,
+                DefaultCost = 50000,
+                AllowViewerChoice = true,
+                PowerMode = PowerActionMode.EndStream,
+                AutoLinkKeywords = ["end stream", "shutdown", "turn off pc", "stop stream"]
+            },
+            new()
+            {
+                Id = EffectIds.TimeoutViewer,
+                DisplayName = "Timeout a Viewer",
+                Description = "Times out a viewer (never affects VIPs, Mods, or Subs).",
+                Category = EffectCategory.Chaos,
+                DurationSeconds = 60,
+                DefaultCost = 2000,
+                AllowViewerChoice = true,
+                RequireViewerInput = true,
+                AutoLinkKeywords = ["timeout", "mute viewer", "banish"]
+            },
+            new()
+            {
+                Id = EffectIds.ChatModeChange,
+                DisplayName = "Emote / Sub / Follower Only (10m)",
+                Description = "Switches Twitch chat to Emote-only, Sub-only, or Follower-only for 10 minutes.",
+                Category = EffectCategory.Chaos,
+                DurationSeconds = 600,
+                DefaultCost = 1500,
+                AllowViewerChoice = true,
+                ChatMode = TwitchChatMode.EmoteOnly,
+                AutoLinkKeywords = ["emote only", "emoji only", "sub only", "follower only"]
+            },
+            new()
+            {
+                Id = EffectIds.PlayAds,
+                DisplayName = "Play Ads",
+                Description = "Runs a Twitch commercial break on the channel.",
+                Category = EffectCategory.Chaos,
+                DurationSeconds = 60,
+                DefaultCost = 1000,
+                AllowViewerChoice = true,
+                AdLengthSeconds = 60,
+                AutoLinkKeywords = ["play ads", "run ads", "commercial", "ad break"]
+            },
+            new()
+            {
+                Id = EffectIds.CloseGame,
+                DisplayName = "Close Game",
+                Description = "Closes the currently running game (never closes OBS or browsers).",
+                Category = EffectCategory.Window,
+                DurationSeconds = 3,
+                DefaultCost = 5000,
+                AllowViewerChoice = false,
+                AutoLinkKeywords = ["close game", "alt f4", "quit game", "kill game"]
             }
         };
 

@@ -20,7 +20,12 @@ public sealed class EffectRegistry
             new ScreenOverlayEffect(),
             new BlurScreenEffect(),
             new FakePopupOrGooseEffect(),
-            new CapsLockOrControllerEffect()
+            new CapsLockOrControllerEffect(),
+            new EndStreamOrShutdownEffect(),
+            new TimeoutViewerEffect(),
+            new ChatModeChangeEffect(),
+            new PlayAdsEffect(),
+            new CloseGameEffect()
         ];
 
         _executors = list.ToDictionary(e => e.EffectId, e => e, StringComparer.OrdinalIgnoreCase);

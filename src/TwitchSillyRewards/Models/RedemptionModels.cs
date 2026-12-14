@@ -58,6 +58,11 @@ public sealed class ParsedEffectRequest
     public string ErrorMessage { get; set; } = "An unexpected skill issue occurred.";
     public string ErrorButton { get; set; } = "OK";
     public string CensoredComment { get; set; } = string.Empty;
+
+    public PowerActionMode PowerMode { get; set; } = PowerActionMode.EndStream;
+    public string TargetUsername { get; set; } = string.Empty;
+    public TwitchChatMode ChatMode { get; set; } = TwitchChatMode.EmoteOnly;
+    public int AdLengthSeconds { get; set; } = 60;
 }
 
 public sealed class QueuedEffectItem

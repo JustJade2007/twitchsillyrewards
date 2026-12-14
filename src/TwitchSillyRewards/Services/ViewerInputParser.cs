@@ -109,6 +109,10 @@ public static partial class ViewerInputParser
             EffectIds.ScreenOverlay => ParseScreenOverlay(effect, input, censored),
             EffectIds.BlurScreen => ParseBlurScreen(effect, input, censored),
             EffectIds.FakePopupOrGoose => ParseFakePopupOrGoose(effect, input, censor, censored),
+            EffectIds.EndStreamOrShutdown => ParseEndStreamOrShutdown(effect, input, censored),
+            EffectIds.TimeoutViewer => ParseTimeoutViewer(input, censored),
+            EffectIds.ChatModeChange => ParseChatModeChange(effect, input, censored),
+            EffectIds.PlayAds => ParsePlayAds(effect, input, censored),
             _ => ParseResult<ParsedEffectRequest>.Ok(new ParsedEffectRequest { CensoredComment = censored })
         };
     }
@@ -577,6 +581,113 @@ public static partial class ViewerInputParser
             ErrorTitle = censor.Censor(segments[0]),
             ErrorMessage = censor.Censor(segments[1]),
             ErrorButton = censor.Censor(segments[2]),
+            CensoredComment = censored
+        });
+    }
+
+    [GeneratedRegex(@"^[A-Za-z0-9_]{2,25}$", RegexOptions.Compiled)]
+    private static partial Regex TwitchUsernameRegex();
+
+    private static ParseResult<ParsedEffectRequest> ParseEndStreamOrShutdown(EffectConfig effect, string input, string censored)
+    {
+        if (!effect.AllowViewerChoice || string.IsNullOrWhiteSpace(input))
+        {
+            var resolved = effect.PowerMode == PowerActionMode.ViewerChoice ? PowerActionMode.EndStream : effect.PowerMode;
+            return ParseResult<ParsedEffectRequest>.Ok(new ParsedEffectRequest
+            {
+                PowerMode = resolved,
+                CensoredComment = censored
+            });
+        }
+
+        var norm = input.Trim().ToLowerInvariant().Replace(" ", "").Replace("-", "");
+        PowerActionMode? mode = norm switch
+        {
+            "endstream" or "stream" or "obs" or "stopstream" => PowerActionMode.EndStream,
+            "shutdown" or "turnoff" or "turnoffpc" or "pc" => PowerActionMode.ShutdownPc,
+            "sleep" => PowerActionMode.SleepPc,
+            _ => null
+        };
+
+        if (mode == null)
+        {
+            return ParseResult<ParsedEffectRequest>.Fail("Invalid option. Format: EndStream or Shutdown (Example: \"EndStream\")");
+        }
+
+        return ParseResult<ParsedEffectRequest>.Ok(new ParsedEffectRequest
+        {
+            PowerMode = mode.Value,
+            CensoredComment = censored
+        });
+    }
+
+    private static ParseResult<ParsedEffectRequest> ParseTimeoutViewer(string input, string censored)
+    {
+        var username = input.Trim().TrimStart('@');
+        if (string.IsNullOrWhiteSpace(username) || !TwitchUsernameRegex().IsMatch(username))
+        {
+            return ParseResult<ParsedEffectRequest>.Fail("Invalid username. Format: <username> (Example: \"someviewer\")");
+        }
+
+        return ParseResult<ParsedEffectRequest>.Ok(new ParsedEffectRequest
+        {
+            TargetUsername = username,
+            CensoredComment = censored
+        });
+    }
+
+    private static ParseResult<ParsedEffectRequest> ParseChatModeChange(EffectConfig effect, string input, string censored)
+    {
+        if (!effect.AllowViewerChoice || string.IsNullOrWhiteSpace(input))
+        {
+            return ParseResult<ParsedEffectRequest>.Ok(new ParsedEffectRequest
+            {
+                ChatMode = effect.ChatMode,
+                CensoredComment = censored
+            });
+        }
+
+        var norm = input.Trim().ToLowerInvariant().Replace("-", "").Replace(" ", "");
+        TwitchChatMode? mode = norm switch
+        {
+            "emote" or "emotes" or "emoji" or "emojis" or "emoteonly" or "emojionly" => TwitchChatMode.EmoteOnly,
+            "sub" or "subs" or "subscriber" or "subonly" or "subscriberonly" => TwitchChatMode.SubOnly,
+            "follow" or "follower" or "followers" or "followonly" or "followeronly" => TwitchChatMode.FollowerOnly,
+            _ => null
+        };
+
+        if (mode == null)
+        {
+            return ParseResult<ParsedEffectRequest>.Fail("Invalid chat mode. Format: Emote, Sub, or Follower (Example: \"Emote\")");
+        }
+
+        return ParseResult<ParsedEffectRequest>.Ok(new ParsedEffectRequest
+        {
+            ChatMode = mode.Value,
+            CensoredComment = censored
+        });
+    }
+
+    private static ParseResult<ParsedEffectRequest> ParsePlayAds(EffectConfig effect, string input, string censored)
+    {
+        if (!effect.AllowViewerChoice || string.IsNullOrWhiteSpace(input))
+        {
+            return ParseResult<ParsedEffectRequest>.Ok(new ParsedEffectRequest
+            {
+                AdLengthSeconds = effect.AdLengthSeconds,
+                CensoredComment = censored
+            });
+        }
+
+        var digits = new string(input.Where(char.IsDigit).ToArray());
+        if (!int.TryParse(digits, out int len) || len is not (30 or 60 or 90 or 120 or 150 or 180))
+        {
+            return ParseResult<ParsedEffectRequest>.Fail("Invalid ad length. Format: 30, 60, 90, 120, 150, or 180 (Example: \"60\")");
+        }
+
+        return ParseResult<ParsedEffectRequest>.Ok(new ParsedEffectRequest
+        {
+            AdLengthSeconds = len,
             CensoredComment = censored
         });
     }

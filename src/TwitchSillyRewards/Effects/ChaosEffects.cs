@@ -73,6 +73,7 @@ public sealed class FakePopupOrGooseEffect : IEffectExecutor
             row.Children.Add(new TextBlock
             {
                 Text = parsed.ErrorMessage,
+                Foreground = Brushes.Black,
                 TextWrapping = TextWrapping.Wrap,
                 FontSize = 14,
                 VerticalAlignment = VerticalAlignment.Center
@@ -83,6 +84,10 @@ public sealed class FakePopupOrGooseEffect : IEffectExecutor
             var btn = new Button
             {
                 Content = parsed.ErrorButton,
+                Background = new SolidColorBrush(Color.FromRgb(225, 225, 225)),
+                Foreground = Brushes.Black,
+                BorderBrush = new SolidColorBrush(Color.FromRgb(160, 160, 160)),
+                BorderThickness = new Thickness(1),
                 MinWidth = 96,
                 Height = 28,
                 HorizontalAlignment = HorizontalAlignment.Right,
@@ -259,30 +264,18 @@ public sealed class CapsLockOrControllerEffect : IEffectExecutor
     {
         if (context.Item.Effect.ChaosMode == ChaosMode.VirtualController)
         {
-            context.LogInfo("Virtual Controller disconnect requires ViGEmBus driver; falling back to Caps Lock Spam.");
+            context.LogInfo("Virtual Controller disconnect requires ViGEmBus driver; falling back to Windows Key Spam.");
         }
 
-        bool initialCaps = (NativeInterop.GetKeyState(0x14) & 0x0001) != 0;
-        int intervalMs = Math.Clamp(context.Item.Effect.IntervalMs, 80, 2000);
+        int intervalMs = Math.Clamp(context.Item.Effect.IntervalMs, 150, 5000);
         var end = DateTimeOffset.UtcNow.AddSeconds(context.Item.DurationSeconds);
 
-        try
+        while (DateTimeOffset.UtcNow < end && !context.CancellationToken.IsCancellationRequested)
         {
-            while (DateTimeOffset.UtcNow < end && !context.CancellationToken.IsCancellationRequested)
-            {
-                NativeInterop.SendKeyPress(0x14);
-                var remaining = (end - DateTimeOffset.UtcNow).TotalMilliseconds;
-                if (remaining <= 0) break;
-                await Task.Delay((int)Math.Min(intervalMs, remaining), context.CancellationToken);
-            }
-        }
-        finally
-        {
-            bool currentCaps = (NativeInterop.GetKeyState(0x14) & 0x0001) != 0;
-            if (currentCaps != initialCaps)
-            {
-                NativeInterop.SendKeyPress(0x14);
-            }
+            await NativeInterop.SendKeyPressAsync(0x5B, 60, context.CancellationToken); // VK_LWIN
+            var remaining = (end - DateTimeOffset.UtcNow).TotalMilliseconds;
+            if (remaining <= 0) break;
+            await Task.Delay((int)Math.Min(intervalMs, remaining), context.CancellationToken);
         }
     }
 }
