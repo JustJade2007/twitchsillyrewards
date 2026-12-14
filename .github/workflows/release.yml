@@ -110,5 +110,4 @@ jobs:
           fail_on_unmatched_files: false
           files: |
             dist/TwitchSillyRewards.exe
-            Launch-TwitchSillyRewards.bat
             .jade-release/*
