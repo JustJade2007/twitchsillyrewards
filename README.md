@@ -54,8 +54,9 @@ This runs the unit tests and outputs the standalone executable to `dist\TwitchSi
 
 ---
 
-## License
+## License & Security
 
-See [LICENSE](LICENSE) for full terms:
+- **Security:** See [SECURITY.md](SECURITY.md) for how Twitch OAuth tokens, DPAPI encryption, PKCE, and streamer safety controls work.
+- **License:** See [LICENSE](LICENSE) for full terms:
 - **Streaming & Content:** Free to use on monetized streams/videos without credit.
 - **Editing & Republishing:** You may edit and republish non-commercially (cannot be distributed or sold for money), with credit to **JustJade2007** and a link to this repository.

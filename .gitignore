@@ -12,6 +12,7 @@ dist/*.json
 # Local user configs, tokens, sounds, logs
 config.json
 tokens.json
+credentials.dat
 *.local.json
 sounds/
 logs/
