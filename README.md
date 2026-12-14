@@ -2,6 +2,8 @@
 
 # Twitch Silly Rewards (`v0.1.9`)
 
+[![Release from Changelog](https://github.com/JustJade2007/twitchsillyrewards/actions/workflows/release.yml/badge.svg?branch=release&event=release)](https://github.com/JustJade2007/twitchsillyrewards/actions/workflows/release.yml)
+
 A local-first Windows desktop app (**C# / .NET 9 WPF**) for Twitch Channel Point redeemable effects (18 built-in effects). Streamers can create or auto-link Twitch Channel Point rewards, customize viewer-selectable inputs, manage a local sound alert library, and auto-accept or auto-refund redemptions with helpful chat messages.
 
 ---
