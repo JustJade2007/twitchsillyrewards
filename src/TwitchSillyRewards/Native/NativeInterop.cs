@@ -75,7 +75,20 @@ public static partial class NativeInterop
     [StructLayout(LayoutKind.Explicit)]
     public struct InputUnion
     {
+        [FieldOffset(0)] public MOUSEINPUT mi;
         [FieldOffset(0)] public KEYBDINPUT ki;
+        [FieldOffset(0)] public HARDWAREINPUT hi;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct MOUSEINPUT
+    {
+        public int dx;
+        public int dy;
+        public uint mouseData;
+        public uint dwFlags;
+        public uint time;
+        public nint dwExtraInfo;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -86,6 +99,14 @@ public static partial class NativeInterop
         public uint dwFlags;
         public uint time;
         public nint dwExtraInfo;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct HARDWAREINPUT
+    {
+        public uint uMsg;
+        public ushort wParamL;
+        public ushort wParamH;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -152,6 +173,9 @@ public static partial class NativeInterop
     public static extern uint SendInput(uint nInputs, INPUT[] pInputs, int cbSize);
 
     [DllImport("user32.dll")]
+    public static extern uint MapVirtualKey(uint uCode, uint uMapType);
+
+    [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool SetCursorPos(int x, int y);
 
@@ -205,24 +229,33 @@ public static partial class NativeInterop
     [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool MagSetFullscreenColorEffect(ref MAGCOLOREFFECT pEffect);
 
+    private static bool IsExtendedKey(int vk) =>
+        vk is 0x21 or 0x22 or 0x23 or 0x24 or 0x25 or 0x26 or 0x27 or 0x28 or 0x2D or 0x2E or 0xA1 or 0xA3 or 0xA5;
+
     public static void SendKeyPress(int vk)
     {
+        ushort scan = (ushort)MapVirtualKey((uint)vk, 0);
+        uint extFlag = IsExtendedKey(vk) ? KEYEVENTF_EXTENDEDKEY : 0;
+
         var inputs = new INPUT[2];
         inputs[0] = new INPUT
         {
             type = INPUT_KEYBOARD,
-            U = new InputUnion { ki = new KEYBDINPUT { wVk = (ushort)vk, dwExtraInfo = InjectedTag } }
+            U = new InputUnion { ki = new KEYBDINPUT { wVk = (ushort)vk, wScan = scan, dwFlags = extFlag, dwExtraInfo = InjectedTag } }
         };
         inputs[1] = new INPUT
         {
             type = INPUT_KEYBOARD,
-            U = new InputUnion { ki = new KEYBDINPUT { wVk = (ushort)vk, dwFlags = KEYEVENTF_KEYUP, dwExtraInfo = InjectedTag } }
+            U = new InputUnion { ki = new KEYBDINPUT { wVk = (ushort)vk, wScan = scan, dwFlags = extFlag | KEYEVENTF_KEYUP, dwExtraInfo = InjectedTag } }
         };
         SendInput(2, inputs, Marshal.SizeOf<INPUT>());
     }
 
     public static void SendKeyState(int vk, bool keyDown)
     {
+        ushort scan = (ushort)MapVirtualKey((uint)vk, 0);
+        uint flags = (IsExtendedKey(vk) ? KEYEVENTF_EXTENDEDKEY : 0) | (keyDown ? 0 : KEYEVENTF_KEYUP);
+
         var inputs = new INPUT[1];
         inputs[0] = new INPUT
         {
@@ -232,7 +265,8 @@ public static partial class NativeInterop
                 ki = new KEYBDINPUT
                 {
                     wVk = (ushort)vk,
-                    dwFlags = keyDown ? 0 : KEYEVENTF_KEYUP,
+                    wScan = scan,
+                    dwFlags = flags,
                     dwExtraInfo = InjectedTag
                 }
             }

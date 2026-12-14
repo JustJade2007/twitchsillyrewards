@@ -260,18 +260,39 @@ public sealed class TwitchApiService
         return resp.IsSuccessStatusCode;
     }
 
-    public async Task<bool> UpdateRedemptionStatusAsync(string rewardId, string redemptionId, string status, CancellationToken ct = default)
+    public async Task<(bool Success, int StatusCode, string Detail)> UpdateRedemptionStatusAsync(string rewardId, string redemptionId, string status, CancellationToken ct = default)
     {
         var broadcasterId = _configService.Current.BroadcasterId;
         if (string.IsNullOrWhiteSpace(broadcasterId) || string.IsNullOrWhiteSpace(rewardId) || string.IsNullOrWhiteSpace(redemptionId))
         {
-            return false;
+            return (false, 0, "Missing broadcasterId, rewardId, or redemptionId.");
         }
+
+        await _authService.EnsureValidTokenAsync(ct);
 
         var url = $"https://api.twitch.tv/helix/channel_points/custom_rewards/redemptions?broadcaster_id={Uri.EscapeDataString(broadcasterId)}&reward_id={Uri.EscapeDataString(rewardId)}&id={Uri.EscapeDataString(redemptionId)}";
         using var req = CreateAuthorizedRequest(HttpMethod.Patch, url, new { status });
         using var resp = await _http.SendAsync(req, ct);
-        return resp.IsSuccessStatusCode;
+
+        if (resp.StatusCode == System.Net.HttpStatusCode.Unauthorized && await _authService.RefreshTokenAsync(ct))
+        {
+            using var retryReq = CreateAuthorizedRequest(HttpMethod.Patch, url, new { status });
+            using var retryResp = await _http.SendAsync(retryReq, ct);
+            if (retryResp.IsSuccessStatusCode)
+            {
+                return (true, (int)retryResp.StatusCode, string.Empty);
+            }
+            var retryBody = await retryResp.Content.ReadAsStringAsync(ct);
+            return (false, (int)retryResp.StatusCode, retryBody);
+        }
+
+        if (resp.IsSuccessStatusCode)
+        {
+            return (true, (int)resp.StatusCode, string.Empty);
+        }
+
+        var body = await resp.Content.ReadAsStringAsync(ct);
+        return (false, (int)resp.StatusCode, body);
     }
 
     public async Task<List<RedemptionEventArgs>> GetUnfulfilledRedemptionsAsync(string rewardId, CancellationToken ct = default)

@@ -145,4 +145,11 @@ public sealed class CoreTests
         Assert.False(invalid.Success);
         Assert.Contains("Heavy", invalid.ErrorWithExample);
     }
+
+    [Fact]
+    public void NativeInterop_InputStruct_HasExpectedWin32Size()
+    {
+        int expected = Environment.Is64BitProcess ? 40 : 28;
+        Assert.Equal(expected, System.Runtime.InteropServices.Marshal.SizeOf<TwitchSillyRewards.Native.NativeInterop.INPUT>());
+    }
 }

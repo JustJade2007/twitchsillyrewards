@@ -170,9 +170,9 @@ public sealed class EffectQueueService : IDisposable
         {
             target.Outcome = RedemptionOutcome.Refunded;
             target.CancellationSource.Cancel();
-            if (!target.Redemption.IsTest && target.Effect.IsAppManagedReward)
+            if (!target.Redemption.IsTest)
             {
-                _ = _apiService.UpdateRedemptionStatusAsync(target.Redemption.RewardId, target.Redemption.RedemptionId, "CANCELED");
+                _ = TryUpdateRedemptionStatusAsync(target.Effect, target.Redemption.RewardId, target.Redemption.RedemptionId, target.Redemption.ViewerName, "CANCELED");
             }
             Log("Cancelled", target.Effect.DisplayName, target.Redemption.ViewerName, target.Parsed.CensoredComment, "Cancelled by streamer");
             StateChanged?.Invoke();
@@ -193,9 +193,9 @@ public sealed class EffectQueueService : IDisposable
         {
             item.Outcome = RedemptionOutcome.Refunded;
             item.CancellationSource.Cancel();
-            if (!item.Redemption.IsTest && item.Effect.IsAppManagedReward)
+            if (!item.Redemption.IsTest)
             {
-                _ = _apiService.UpdateRedemptionStatusAsync(item.Redemption.RewardId, item.Redemption.RedemptionId, "CANCELED");
+                _ = TryUpdateRedemptionStatusAsync(item.Effect, item.Redemption.RewardId, item.Redemption.RedemptionId, item.Redemption.ViewerName, "CANCELED");
             }
         }
 
@@ -352,11 +352,23 @@ public sealed class EffectQueueService : IDisposable
             await executor.ExecuteAsync(ctx);
 
             item.Outcome = RedemptionOutcome.Fulfilled;
-            if (!item.Redemption.IsTest && item.Effect.IsAppManagedReward && item.Effect.AutoAcceptOnComplete)
+            if (!item.Redemption.IsTest && item.Effect.AutoAcceptOnComplete)
             {
-                await _apiService.UpdateRedemptionStatusAsync(item.Redemption.RewardId, item.Redemption.RedemptionId, "FULFILLED");
+                bool fulfilled = await TryUpdateRedemptionStatusAsync(
+                    item.Effect,
+                    item.Redemption.RewardId,
+                    item.Redemption.RedemptionId,
+                    item.Redemption.ViewerName,
+                    "FULFILLED");
+                if (fulfilled)
+                {
+                    Log("Fulfilled", item.Effect.DisplayName, item.Redemption.ViewerName, item.Parsed.CensoredComment, "Completed and fulfilled on Twitch");
+                }
             }
-            Log("Fulfilled", item.Effect.DisplayName, item.Redemption.ViewerName, item.Parsed.CensoredComment, "Completed");
+            else
+            {
+                Log("Fulfilled", item.Effect.DisplayName, item.Redemption.ViewerName, item.Parsed.CensoredComment, "Completed");
+            }
         }
         catch (OperationCanceledException)
         {
@@ -365,9 +377,9 @@ public sealed class EffectQueueService : IDisposable
         catch (Exception ex)
         {
             item.Outcome = RedemptionOutcome.Failed;
-            if (!item.Redemption.IsTest && item.Effect.IsAppManagedReward && item.Effect.AutoRefundOnFail)
+            if (!item.Redemption.IsTest && item.Effect.AutoRefundOnFail)
             {
-                await _apiService.UpdateRedemptionStatusAsync(item.Redemption.RewardId, item.Redemption.RedemptionId, "CANCELED");
+                await TryUpdateRedemptionStatusAsync(item.Effect, item.Redemption.RewardId, item.Redemption.RedemptionId, item.Redemption.ViewerName, "CANCELED");
             }
             Log("Error", item.Effect.DisplayName, item.Redemption.ViewerName, item.Parsed.CensoredComment, $"Failed: {ex.Message}");
         }
@@ -420,9 +432,9 @@ public sealed class EffectQueueService : IDisposable
 
     private async Task RefundWithCustomChatAsync(RedemptionEventArgs args, EffectConfig effect, string chatMessage, string logReason)
     {
-        if (!args.IsTest && effect.IsAppManagedReward)
+        if (!args.IsTest)
         {
-            await _apiService.UpdateRedemptionStatusAsync(args.RewardId, args.RedemptionId, "CANCELED");
+            await TryUpdateRedemptionStatusAsync(effect, args.RewardId, args.RedemptionId, args.ViewerName, "CANCELED");
         }
 
         if (!args.IsTest && _configService.Current.ChatAnnouncementsEnabled)
@@ -431,6 +443,28 @@ public sealed class EffectQueueService : IDisposable
         }
 
         Log("Refunded", effect.DisplayName, args.ViewerName, _censor.Censor(args.RawUserInput), logReason);
+    }
+
+    private async Task<bool> TryUpdateRedemptionStatusAsync(EffectConfig effect, string rewardId, string redemptionId, string viewerName, string status)
+    {
+        var (success, statusCode, detail) = await _apiService.UpdateRedemptionStatusAsync(rewardId, redemptionId, status);
+        if (success)
+        {
+            return true;
+        }
+
+        if (statusCode == 403)
+        {
+            Log("Warning", effect.DisplayName, viewerName, string.Empty,
+                $"Twitch rejected {status} (403 Forbidden). Twitch only lets the app fulfill/refund rewards created by this app — click 'Create' on this effect to replace Dashboard rewards.");
+        }
+        else
+        {
+            Log("Warning", effect.DisplayName, viewerName, string.Empty,
+                $"Twitch {status} failed (HTTP {statusCode}): {detail}");
+        }
+
+        return false;
     }
 
     private static string FormatTemplate(string template, string user, string effect, int duration, string error)

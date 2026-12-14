@@ -2,6 +2,12 @@
 
 All notable changes to **Twitch Silly Rewards** will be documented in this file.
 
+## [0.1.2] - 2026-12-13
+
+### Fixed
+- **Swap Keys:** Fixed `INPUT` / `InputUnion` Win32 struct size on 64-bit Windows (`MOUSEINPUT` + `KEYBDINPUT` + `HARDWAREINPUT`, 40 bytes) and added hardware scan-code (`MapVirtualKey`) + extended-key flags so swapped keys are reliably injected instead of dropped.
+- **Twitch Auto-Fulfill & Auto-Refund:** Always attempt `FULFILLED` / `CANCELED` API calls with automatic token refresh/retry on `401` and clear Activity Log diagnostics when Twitch returns `403` for dashboard-created rewards.
+
 ## [0.1.1] - 2026-12-13
 
 ### Added
