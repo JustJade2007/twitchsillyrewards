@@ -72,11 +72,16 @@ jobs:
           powershell -ExecutionPolicy Bypass -File .\build.ps1 -Version "${{ steps.changelog.outputs.version }}"
 
       - name: Sign release manifest with Just Jade Launcher (when secret is configured)
-        if: steps.changelog.outputs.exists == 'False' && secrets.JADE_SIGNING_PRIVATE_KEY != ''
+        if: steps.changelog.outputs.exists == 'False'
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          JADE_SIGNING_PRIVATE_KEY: ${{ secrets.JADE_SIGNING_PRIVATE_KEY }}
         run: |
+          if ([string]::IsNullOrWhiteSpace($env:JADE_SIGNING_PRIVATE_KEY)) {
+            Write-Host "JADE_SIGNING_PRIVATE_KEY not configured; skipping Ed25519 signing."
+            exit 0
+          }
           gh release download --repo "$env:JADE_ADMIN_REPO" --pattern "JadeAdmin.exe" --dir ".jade-tools"
           $signArgs = @(
             "release", "sign",
@@ -85,7 +90,7 @@ jobs:
             "--repo", "${{ github.repository }}",
             "--version", "${{ steps.changelog.outputs.tag }}",
             "--channel", "stable",
-            "--key", "${{ secrets.JADE_SIGNING_PRIVATE_KEY }}",
+            "--key", $env:JADE_SIGNING_PRIVATE_KEY,
             "--out", ".jade-release"
           )
           if ($env:PROJECT_CONFIG -and (Test-Path $env:PROJECT_CONFIG)) {
@@ -100,6 +105,7 @@ jobs:
           tag_name: ${{ steps.changelog.outputs.tag }}
           name: "Twitch Silly Rewards ${{ steps.changelog.outputs.tag }}"
           body_path: .release-notes.md
+          fail_on_unmatched_files: false
           files: |
             dist/TwitchSillyRewards.exe
             Launch-TwitchSillyRewards.bat
