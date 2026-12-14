@@ -51,3 +51,11 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
 This runs the unit tests and outputs the standalone executable to `dist\TwitchSillyRewards.exe`.
+
+---
+
+## License
+
+See [LICENSE](LICENSE) for full terms:
+- **Streaming & Content:** Free to use on monetized streams/videos without credit.
+- **Editing & Republishing:** You may edit and republish non-commercially (cannot be distributed or sold for money), with credit to **JustJade2007** and a link to this repository.
