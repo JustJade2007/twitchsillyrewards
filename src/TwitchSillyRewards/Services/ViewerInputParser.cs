@@ -107,6 +107,7 @@ public static partial class ViewerInputParser
             EffectIds.AudioChaos => ParseAudio(effect, input, config.Sounds, censor, censored),
             EffectIds.ColorFilter => ParseColorFilter(effect, input, censored),
             EffectIds.ScreenOverlay => ParseScreenOverlay(effect, input, censored),
+            EffectIds.BlurScreen => ParseBlurScreen(effect, input, censored),
             EffectIds.FakePopupOrGoose => ParseFakePopupOrGoose(effect, input, censor, censored),
             _ => ParseResult<ParsedEffectRequest>.Ok(new ParsedEffectRequest { CensoredComment = censored })
         };
@@ -487,6 +488,37 @@ public static partial class ViewerInputParser
         return ParseResult<ParsedEffectRequest>.Ok(new ParsedEffectRequest
         {
             OverlayMode = mode.Value,
+            CensoredComment = censored
+        });
+    }
+
+    private static ParseResult<ParsedEffectRequest> ParseBlurScreen(EffectConfig effect, string input, string censored)
+    {
+        if (!effect.AllowViewerChoice || string.IsNullOrWhiteSpace(input))
+        {
+            return ParseResult<ParsedEffectRequest>.Ok(new ParsedEffectRequest
+            {
+                BlurMode = effect.BlurMode,
+                CensoredComment = censored
+            });
+        }
+
+        var norm = input.Trim().ToLowerInvariant();
+        BlurIntensityMode? mode = norm switch
+        {
+            "heavy" or "strong" or "max" => BlurIntensityMode.Heavy,
+            "light" or "soft" or "mild" => BlurIntensityMode.Light,
+            _ => null
+        };
+
+        if (mode == null)
+        {
+            return ParseResult<ParsedEffectRequest>.Fail("Invalid blur mode. Format: Light or Heavy (Example: \"Heavy\")");
+        }
+
+        return ParseResult<ParsedEffectRequest>.Ok(new ParsedEffectRequest
+        {
+            BlurMode = mode.Value,
             CensoredComment = censored
         });
     }

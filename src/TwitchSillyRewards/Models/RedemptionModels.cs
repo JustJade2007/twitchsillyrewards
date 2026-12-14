@@ -51,6 +51,7 @@ public sealed class ParsedEffectRequest
 
     public ColorFilterMode ColorMode { get; set; } = ColorFilterMode.Invert;
     public ScreenOverlayMode OverlayMode { get; set; } = ScreenOverlayMode.Flashbang;
+    public BlurIntensityMode BlurMode { get; set; } = BlurIntensityMode.Heavy;
     public PopupMode PopupMode { get; set; } = PopupMode.FakeError;
 
     public string ErrorTitle { get; set; } = "System Warning";

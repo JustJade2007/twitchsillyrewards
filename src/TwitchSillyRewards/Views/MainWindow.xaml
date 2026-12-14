@@ -324,7 +324,22 @@
                         <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,14">
                             <StackPanel>
                                 <TextBlock Text="Twitch Developer Credentials (Local)" FontSize="16" FontWeight="Bold" Margin="0,0,0,10" />
-                                <TextBlock Text="Redirect URL for your Twitch App: http://localhost:8765/callback" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,10" />
+
+                                <Border Background="{StaticResource BgCanvasBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,12">
+                                    <StackPanel>
+                                        <TextBlock Text="How to get your Twitch Client ID:" FontWeight="SemiBold" FontSize="13" Margin="0,0,0,6" />
+                                        <TextBlock FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,4">
+                                            1. Open the Twitch Developer Console:
+                                            <Hyperlink Click="OpenTwitchDevConsole_Click" Foreground="{StaticResource AccentPurpleBrush}">https://dev.twitch.tv/console/apps</Hyperlink>
+                                        </TextBlock>
+                                        <TextBlock Text="2. Click 'Register Your Application', enter any name (e.g. Twitch Silly Rewards), and set Category to 'Application Integration'." FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                        <DockPanel Margin="0,0,0,4">
+                                            <Button DockPanel.Dock="Right" Content="Copy Redirect URL" Style="{StaticResource SecondaryButtonStyle}" Padding="8,3" FontSize="11" Click="CopyRedirectUrlBtn_Click" />
+                                            <TextBlock Text="3. Set OAuth Redirect URL to: http://localhost:8765/callback" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                        </DockPanel>
+                                        <TextBlock Text="4. Click Create -> Manage, copy your Client ID (and optionally click New Secret for auto-refresh), and paste them below." FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
 
                                 <TextBlock Text="Client ID" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
                                 <TextBox x:Name="ClientIdBox" Margin="0,4,0,10" />

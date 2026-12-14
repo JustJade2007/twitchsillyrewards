@@ -18,6 +18,7 @@ public sealed class EffectRegistry
             new ColorFilterEffect(),
             new RotateScreenEffect(),
             new ScreenOverlayEffect(),
+            new BlurScreenEffect(),
             new FakePopupOrGooseEffect(),
             new CapsLockOrControllerEffect()
         ];

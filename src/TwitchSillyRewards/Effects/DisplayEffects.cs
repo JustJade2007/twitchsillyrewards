@@ -253,3 +253,38 @@ public sealed class ScreenOverlayEffect : IEffectExecutor
         return win;
     }
 }
+
+public sealed class BlurScreenEffect : IEffectExecutor
+{
+    public string EffectId => EffectIds.BlurScreen;
+
+    public async Task ExecuteAsync(EffectExecutionContext context)
+    {
+        Window? blurWindow = null;
+        bool heavy = context.Item.Parsed.BlurMode == BlurIntensityMode.Heavy;
+
+        await Application.Current.Dispatcher.InvokeAsync(() =>
+        {
+            blurWindow = ScreenOverlayEffect.CreateClickThroughFullScreenWindow();
+            blurWindow.Background = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0));
+            blurWindow.SourceInitialized += (_, _) =>
+            {
+                var hwnd = new System.Windows.Interop.WindowInteropHelper(blurWindow).Handle;
+                NativeInterop.EnableWindowBlur(hwnd, heavy);
+            };
+            blurWindow.Show();
+        });
+
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(context.Item.DurationSeconds), context.CancellationToken);
+        }
+        finally
+        {
+            if (blurWindow != null)
+            {
+                await Application.Current.Dispatcher.InvokeAsync(() => blurWindow.Close());
+            }
+        }
+    }
+}

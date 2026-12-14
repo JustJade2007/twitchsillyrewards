@@ -1,6 +1,6 @@
-# Twitch Silly Rewards (`v0.1.0`)
+# Twitch Silly Rewards (`v0.1.1`)
 
-A local-first Windows desktop app (**C# / .NET 9 WPF**) for Twitch Channel Point redeemable effects. Streamers can create or auto-link Twitch Channel Point rewards, customize viewer-selectable inputs, manage a local sound alert library, and auto-accept or auto-refund redemptions with helpful chat messages.
+A local-first Windows desktop app (**C# / .NET 9 WPF**) for Twitch Channel Point redeemable effects (13 built-in effects). Streamers can create or auto-link Twitch Channel Point rewards, customize viewer-selectable inputs, manage a local sound alert library, and auto-accept or auto-refund redemptions with helpful chat messages.
 
 ---
 
@@ -14,6 +14,7 @@ A local-first Windows desktop app (**C# / .NET 9 WPF**) for Twitch Channel Point
   - **Swap Keys:** `<Key1> and <Key2>` (e.g. `B and A`, `W/S`)
   - **Force Random Inputs:** `<Key1>, <Key2>` (e.g. `Space, R, C`)
   - **Audio Chaos:** `<sound>`, `mute`, or `tts <message>`
+  - **Blur Screen:** `Light` or `Heavy` real-time screen blur
   - **Fake Windows Error:** `Title | Message | Button` (or `goose` for Desktop Goose)
   - Invalid formats or disabled effects automatically refund the viewer's Channel Points (on app-managed rewards) and reply in chat with an example (and available sound names).
 - **Built-In Slur Censor (`###`):** Filters slurs (including leetspeak/spaced evasions) and custom blocked words across Fake Error popups, TTS, HUD, and OBS overlays.

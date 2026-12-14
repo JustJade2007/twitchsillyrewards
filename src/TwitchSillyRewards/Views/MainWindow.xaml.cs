@@ -339,6 +339,18 @@ public partial class MainWindow : Window
 
     private void ClearLogBtn_Click(object sender, RoutedEventArgs e) => _queueService.ActivityLog.Clear();
 
+    private void OpenTwitchDevConsole_Click(object sender, RoutedEventArgs e)
+    {
+        Process.Start(new ProcessStartInfo("https://dev.twitch.tv/console/apps") { UseShellExecute = true });
+    }
+
+    private void CopyRedirectUrlBtn_Click(object sender, RoutedEventArgs e)
+    {
+        var url = $"http://localhost:{_configService.Current.RedirectPort}/callback";
+        Clipboard.SetText(url);
+        MessageBox.Show($"Copied: {url}", "Copied", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
     private async void ConnectTwitchBtn_Click(object sender, RoutedEventArgs e)
     {
         _configService.Current.ClientId = ClientIdBox.Text.Trim();

@@ -2,6 +2,15 @@
 
 All notable changes to **Twitch Silly Rewards** will be documented in this file.
 
+## [0.1.1] - 2026-12-13
+
+### Added
+- **Blur Screen** effect (`BlurScreenEffect`) using Windows DWM blur/acrylic composition with viewer-selectable `Light` or `Heavy` intensity.
+- Step-by-step Twitch Client ID setup guide in Settings with clickable link to the Twitch Developer Console (`https://dev.twitch.tv/console/apps`) and a **Copy Redirect URL** button.
+
+### Fixed
+- Fixed white-on-white `ComboBox` and dropdown item styling in dark theme (`QueueModeBox`, `HudCornerBox`, `CfgAudioModeBox`).
+
 ## [0.1.0] - 2026-12-13
 
 ### Added

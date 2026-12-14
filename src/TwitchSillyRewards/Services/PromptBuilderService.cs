@@ -44,6 +44,10 @@ public static class PromptBuilderService
                 ? $"Screen effect for {effect.DurationSeconds}s. Type: Flashbang, Vignette, or Dim"
                 : $"Applies {effect.OverlayMode} overlay for {effect.DurationSeconds}s.",
 
+            EffectIds.BlurScreen => effect.AllowViewerChoice
+                ? $"Blurs the screen for {effect.DurationSeconds}s. Type: Light or Heavy (Ex: Heavy)"
+                : $"Blurs the screen ({effect.BlurMode}) for {effect.DurationSeconds}s.",
+
             EffectIds.FakePopupOrGoose => effect.AllowViewerChoice
                 ? "Spawns a fake error or goose! Format: Title | Message | Button (or type goose)"
                 : effect.PopupMode == PopupMode.DesktopGoose

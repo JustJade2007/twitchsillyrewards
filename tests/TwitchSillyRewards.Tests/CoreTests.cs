@@ -125,4 +125,24 @@ public sealed class CoreTests
         Assert.True(UpdateService.IsNewerSemVer("0.1.0", "v0.2.0"));
         Assert.False(UpdateService.IsNewerSemVer("0.1.0", "0.1.0"));
     }
+
+    [Fact]
+    public void ViewerInputParser_BlurScreen_ParsesLightHeavyAndRejectsInvalid()
+    {
+        var cfg = new AppConfig();
+        var censor = new SlurCensorService();
+        var effect = cfg.Effects[EffectIds.BlurScreen];
+
+        var light = ViewerInputParser.ParseForEffect(effect, "light", cfg, censor);
+        Assert.True(light.Success);
+        Assert.Equal(BlurIntensityMode.Light, light.Value!.BlurMode);
+
+        var heavy = ViewerInputParser.ParseForEffect(effect, "Heavy", cfg, censor);
+        Assert.True(heavy.Success);
+        Assert.Equal(BlurIntensityMode.Heavy, heavy.Value!.BlurMode);
+
+        var invalid = ViewerInputParser.ParseForEffect(effect, "blurry", cfg, censor);
+        Assert.False(invalid.Success);
+        Assert.Contains("Heavy", invalid.ErrorWithExample);
+    }
 }

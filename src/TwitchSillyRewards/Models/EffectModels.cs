@@ -53,6 +53,13 @@ public enum ScreenOverlayMode
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter))]
+public enum BlurIntensityMode
+{
+    Heavy,
+    Light
+}
+
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum PopupMode
 {
     FakeError,
@@ -78,6 +85,7 @@ public static class EffectIds
     public const string ColorFilter = "color-filter";
     public const string RotateScreen = "rotate-screen";
     public const string ScreenOverlay = "screen-overlay";
+    public const string BlurScreen = "blur-screen";
     public const string FakePopupOrGoose = "fake-popup-or-goose";
     public const string CapsLockOrController = "capslock-or-controller";
 }
@@ -128,6 +136,7 @@ public sealed class EffectConfig
     public ColorFilterMode ColorMode { get; set; } = ColorFilterMode.Invert;
     public ScreenOverlayMode OverlayMode { get; set; } = ScreenOverlayMode.Flashbang;
     public double OverlayOpacity { get; set; } = 0.85;
+    public BlurIntensityMode BlurMode { get; set; } = BlurIntensityMode.Heavy;
 
     // Popup / Goose options
     public PopupMode PopupMode { get; set; } = PopupMode.FakeError;
@@ -278,6 +287,19 @@ public static class EffectDefaults
                 OverlayMode = ScreenOverlayMode.Flashbang,
                 OverlayOpacity = 0.85,
                 AutoLinkKeywords = ["flashbang", "vignette", "brightness", "dim"]
+            },
+            new()
+            {
+                Id = EffectIds.BlurScreen,
+                DisplayName = "Blur Screen",
+                Description = "Blurs the entire screen in real time.",
+                Category = EffectCategory.Display,
+                DurationSeconds = 15,
+                DefaultCost = 450,
+                AllowViewerChoice = true,
+                RequireViewerInput = false,
+                BlurMode = BlurIntensityMode.Heavy,
+                AutoLinkKeywords = ["blur", "blur screen", "frosted", "blind"]
             },
             new()
             {
