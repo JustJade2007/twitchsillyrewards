@@ -40,26 +40,47 @@ jobs:
         shell: pwsh
         run: |
           $content = Get-Content -Path "CHANGELOG.md" -Raw
-          $pattern = '(?ms)^##\s+\[?([0-9]+\.[0-9]+\.[0-9]+)\]?[^\r\n]*\r?\n(.*?)(?=^##\s+|\z)'
-          $match = [regex]::Match($content, $pattern)
-          if (-not $match.Success) {
+          $pattern = '(?ms)^(##\s+\[?([0-9]+\.[0-9]+\.[0-9]+)\]?[^\r\n]*)\r?\n(.*?)(?=^##\s+|\z)'
+          $matches = [regex]::Matches($content, $pattern)
+          if ($matches.Count -eq 0) {
             throw "Could not find a version heading (e.g. '## [0.1.0]') in CHANGELOG.md"
           }
-          $version = $match.Groups[1].Value.Trim()
+
+          $version = $matches[0].Groups[2].Value.Trim()
           $tag = "v$version"
-          $notes = $match.Groups[2].Value.Trim()
-          if ([string]::IsNullOrWhiteSpace($notes)) {
-            $notes = "Release $tag"
+
+          $allTags = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+          foreach ($t in (git tag -l "v*")) {
+            if (-not [string]::IsNullOrWhiteSpace($t)) {
+              [void]$allTags.Add($t.Trim())
+            }
           }
 
-          $existingTag = git tag -l $tag
-          $exists = -not [string]::IsNullOrWhiteSpace($existingTag)
+          $exists = $allTags.Contains($tag)
+          $collected = [System.Collections.Generic.List[string]]::new()
+
+          foreach ($m in $matches) {
+            $secVersion = $m.Groups[2].Value.Trim()
+            $secTag = "v$secVersion"
+            if ($allTags.Contains($secTag)) {
+              break
+            }
+            $heading = $m.Groups[1].Value.Trim()
+            $body = $m.Groups[3].Value.Trim()
+            if ([string]::IsNullOrWhiteSpace($body)) {
+              $collected.Add($heading)
+            } else {
+              $collected.Add("$heading`n`n$body")
+            }
+          }
+
+          $notes = if ($collected.Count -gt 0) { $collected -join "`n`n" } else { "Release $tag" }
 
           "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           "exists=$exists" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           Set-Content -Path ".release-notes.md" -Value $notes -Encoding utf8
-          Write-Host "Parsed version: $version (tag: $tag, already exists: $exists)"
+          Write-Host "Parsed version: $version (tag: $tag, already exists: $exists, sections included: $($collected.Count))"
 
       - name: Setup .NET 9
         if: steps.changelog.outputs.exists == 'False'
