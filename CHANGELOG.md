@@ -2,6 +2,13 @@
 
 All notable changes to **Twitch Silly Rewards** will be documented in this file.
 
+## [0.1.9] - 2026-12-13
+
+### Fixed
+- **Effects & Rewards Header Layout:** Fixed `DockPanel` button docking in `MainWindow.xaml` so **Sync Rewards**, **Create Missing**, and **Remove All from Twitch** are always visible.
+- **Build Script:** Automatically closes any running `TwitchSillyRewards.exe` before publishing a new `dist\TwitchSillyRewards.exe`.
+- **Dependabot Linux Restore:** Added `<EnableWindowsTargeting>true</EnableWindowsTargeting>` to both `.csproj` files so Linux runners can restore `net9.0-windows` projects.
+
 ## [0.1.8] - 2026-12-13
 
 ### Added
