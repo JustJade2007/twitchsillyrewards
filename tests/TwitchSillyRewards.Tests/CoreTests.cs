@@ -221,4 +221,23 @@ public sealed class CoreTests
             Directory.Delete(tempDir, recursive: true);
         }
     }
+
+    [Fact]
+    public void TwitchApiService_ShouldRequireUserInput_MatchesViewerOptions()
+    {
+        var effects = EffectDefaults.CreateDefaultEffects();
+
+        Assert.True(TwitchApiService.ShouldRequireUserInput(effects[EffectIds.InvertMouse]));
+        Assert.True(TwitchApiService.ShouldRequireUserInput(effects[EffectIds.SwapKeys]));
+        Assert.True(TwitchApiService.ShouldRequireUserInput(effects[EffectIds.FakePopupOrGoose]));
+        Assert.True(TwitchApiService.ShouldRequireUserInput(effects[EffectIds.BlurScreen]));
+        Assert.True(TwitchApiService.ShouldRequireUserInput(effects[EffectIds.AudioChaos]));
+        Assert.True(TwitchApiService.ShouldRequireUserInput(effects[EffectIds.TimeoutViewer]));
+        Assert.True(TwitchApiService.ShouldRequireUserInput(effects[EffectIds.ChatModeChange]));
+        Assert.True(TwitchApiService.ShouldRequireUserInput(effects[EffectIds.PlayAds]));
+
+        Assert.False(TwitchApiService.ShouldRequireUserInput(effects[EffectIds.RotateScreen]));
+        Assert.False(TwitchApiService.ShouldRequireUserInput(effects[EffectIds.CloseGame]));
+        Assert.False(TwitchApiService.ShouldRequireUserInput(effects[EffectIds.MouseSensitivityChaos]));
+    }
 }

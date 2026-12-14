@@ -2,6 +2,11 @@
 
 All notable changes to **Twitch Silly Rewards** will be documented in this file.
 
+## [0.1.6] - 2026-12-13
+
+### Fixed
+- **Twitch Reward Text Input (`is_user_input_required`):** Enabled **Require Viewer to Enter Text** on all Twitch rewards that have viewer-selectable options (`AllowViewerChoice` or `RequireViewerInput`), both on creation and when syncing rewards.
+
 ## [0.1.5] - 2026-12-13
 
 ### Fixed

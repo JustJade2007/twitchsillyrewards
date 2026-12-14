@@ -189,7 +189,7 @@ public static class EffectDefaults
                 DurationSeconds = 60,
                 DefaultCost = 500,
                 AllowViewerChoice = true,
-                RequireViewerInput = false,
+                RequireViewerInput = true,
                 AxisMode = MouseAxisMode.Both,
                 AutoLinkKeywords = ["invert mouse", "invert", "mouse x", "mouse y"]
             },
@@ -243,7 +243,7 @@ public static class EffectDefaults
                 DurationSeconds = 25,
                 DefaultCost = 500,
                 AllowViewerChoice = true,
-                RequireViewerInput = false,
+                RequireViewerInput = true,
                 DefaultRandomKeys = "Space, R, C",
                 IntervalMs = 1800,
                 AutoLinkKeywords = ["random input", "force jump", "random key"]
@@ -257,7 +257,7 @@ public static class EffectDefaults
                 DurationSeconds = 3,
                 DefaultCost = 800,
                 AllowViewerChoice = true,
-                RequireViewerInput = false,
+                RequireViewerInput = true,
                 WindowMode = WindowDisruptMode.Minimize,
                 AutoLinkKeywords = ["alt+tab", "alt tab", "minimize"]
             },
@@ -285,7 +285,7 @@ public static class EffectDefaults
                 DurationSeconds = 30,
                 DefaultCost = 400,
                 AllowViewerChoice = true,
-                RequireViewerInput = false,
+                RequireViewerInput = true,
                 ColorMode = ColorFilterMode.Invert,
                 AutoLinkKeywords = ["invert color", "grayscale", "color filter"]
             },
@@ -309,7 +309,7 @@ public static class EffectDefaults
                 DurationSeconds = 10,
                 DefaultCost = 450,
                 AllowViewerChoice = true,
-                RequireViewerInput = false,
+                RequireViewerInput = true,
                 OverlayMode = ScreenOverlayMode.Flashbang,
                 OverlayOpacity = 0.85,
                 AutoLinkKeywords = ["flashbang", "vignette", "brightness", "dim"]
@@ -323,7 +323,7 @@ public static class EffectDefaults
                 DurationSeconds = 15,
                 DefaultCost = 450,
                 AllowViewerChoice = true,
-                RequireViewerInput = false,
+                RequireViewerInput = true,
                 BlurMode = BlurIntensityMode.Heavy,
                 AutoLinkKeywords = ["blur", "blur screen", "frosted", "blind"]
             },
@@ -336,7 +336,7 @@ public static class EffectDefaults
                 DurationSeconds = 20,
                 DefaultCost = 600,
                 AllowViewerChoice = true,
-                RequireViewerInput = false,
+                RequireViewerInput = true,
                 PopupMode = PopupMode.FakeError,
                 AutoLinkKeywords = ["error", "popup", "goose", "desktop goose"]
             },
@@ -363,6 +363,7 @@ public static class EffectDefaults
                 DurationSeconds = 5,
                 DefaultCost = 50000,
                 AllowViewerChoice = true,
+                RequireViewerInput = true,
                 PowerMode = PowerActionMode.EndStream,
                 AutoLinkKeywords = ["end stream", "shutdown", "turn off pc", "stop stream"]
             },
@@ -387,6 +388,7 @@ public static class EffectDefaults
                 DurationSeconds = 600,
                 DefaultCost = 1500,
                 AllowViewerChoice = true,
+                RequireViewerInput = true,
                 ChatMode = TwitchChatMode.EmoteOnly,
                 AutoLinkKeywords = ["emote only", "emoji only", "sub only", "follower only"]
             },
@@ -399,6 +401,7 @@ public static class EffectDefaults
                 DurationSeconds = 60,
                 DefaultCost = 1000,
                 AllowViewerChoice = true,
+                RequireViewerInput = true,
                 AdLengthSeconds = 60,
                 AutoLinkKeywords = ["play ads", "run ads", "commercial", "ad break"]
             },

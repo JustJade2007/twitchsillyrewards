@@ -91,12 +91,22 @@ public sealed class TwitchApiService
         return result;
     }
 
+    public static bool ShouldRequireUserInput(EffectConfig effect) =>
+        effect.AllowViewerChoice || effect.RequireViewerInput;
+
     public async Task<(List<TwitchRewardInfo> All, int LinkedCount)> SyncAndAutoLinkRewardsAsync(CancellationToken ct = default)
     {
         var all = await GetCustomRewardsAsync(onlyManageable: false, ct);
         var manageable = await GetCustomRewardsAsync(onlyManageable: true, ct);
         var linked = AutoLinkRewards(_configService.Current.Effects, all, manageable);
         _configService.Save();
+
+        foreach (var effect in _configService.Current.Effects.Values.Where(e => e.IsAppManagedReward && !string.IsNullOrWhiteSpace(e.LinkedRewardId)))
+        {
+            var prompt = PromptBuilderService.BuildRewardPrompt(effect, _configService.Current.Sounds);
+            await UpdateRewardPromptAndSettingsAsync(effect, prompt, ct);
+        }
+
         return (all, linked);
     }
 
@@ -189,7 +199,7 @@ public sealed class TwitchApiService
             cost = Math.Max(1, effect.DefaultCost),
             prompt = PromptBuilderService.TruncateToTwitchLimit(prompt),
             is_enabled = true,
-            is_user_input_required = effect.AllowViewerChoice && (effect.RequireViewerInput || effect.Id == EffectIds.AudioChaos),
+            is_user_input_required = ShouldRequireUserInput(effect),
             is_global_cooldown_enabled = effect.CooldownSeconds > 0,
             global_cooldown_seconds = Math.Max(0, effect.CooldownSeconds)
         };
@@ -236,7 +246,7 @@ public sealed class TwitchApiService
         {
             prompt = PromptBuilderService.TruncateToTwitchLimit(prompt),
             cost = Math.Max(1, effect.DefaultCost),
-            is_user_input_required = effect.AllowViewerChoice && (effect.RequireViewerInput || effect.Id == EffectIds.AudioChaos),
+            is_user_input_required = ShouldRequireUserInput(effect),
             is_global_cooldown_enabled = effect.CooldownSeconds > 0,
             global_cooldown_seconds = Math.Max(0, effect.CooldownSeconds)
         };
