@@ -26,10 +26,7 @@ public sealed class WindowDisruptEffect : IEffectExecutor
 #if WINDOWS
                 NativeInterop.SendAltTab();
 #else
-                if (PlatformHelper.IsCommandAvailable("xdotool"))
-                {
-                    await PlatformHelper.RunCommandAsync("xdotool", ["key", "alt+Tab"], context.CancellationToken);
-                }
+                await LinuxKeyInjector.SendAltTabAsync(context.CancellationToken);
 #endif
             }
             else

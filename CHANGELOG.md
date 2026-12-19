@@ -2,6 +2,11 @@
 
 All notable changes to **Twitch Silly Rewards** will be documented in this file.
 
+## [0.1.13] - 2026-12-18
+
+### Fixed
+- **Linux Random Inputs / Key Injection:** Added `LinuxKeyInjector` using native X11 XTest (`libXtst.so.6`) with `xdotool` and `wtype` fallbacks so **Force Random Inputs**, **Super Key Spam**, and **Alt+Tab** work out of the box on Linux without requiring `xdotool`.
+
 ## [0.1.12] - 2026-12-18
 
 ### Fixed

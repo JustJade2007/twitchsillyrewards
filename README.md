@@ -1,6 +1,6 @@
 ![Twitch Silly Rewards Banner](assets/banner.png)
 
-# Twitch Silly Rewards (`v0.1.12`)
+# Twitch Silly Rewards (`v0.1.13`)
 
 [![Release from Changelog](https://github.com/JustJade2007/twitchsillyrewards/actions/workflows/release.yml/badge.svg?branch=release&event=release)](https://github.com/JustJade2007/twitchsillyrewards/actions/workflows/release.yml)
 
@@ -89,7 +89,7 @@ chmod +x build.sh Launch-TwitchSillyRewards.sh
 This runs the unit tests and outputs both the standalone binary (`dist/linux/TwitchSillyRewards`) and the AppImage (`dist/TwitchSillyRewards-x86_64.AppImage`).
 
 **Optional Linux System Utilities (for OS-level effects):**
-- **Input & Window Effects (X11):** `xinput` (mouse inversion/sensitivity), `xmodmap` (disable/swap keys), `xdotool` (random inputs, Alt+Tab, minimize, cursor tug, Super key)
+- **Input & Window Effects (X11):** `xinput` (mouse inversion/sensitivity), `xmodmap` (disable/swap keys), `xdotool` (window minimize, cursor tug; Random Inputs / Alt+Tab / Super Key work natively via X11 XTest with `xdotool`/`wtype` fallback)
 - **Display Effects (X11):** `xrandr` (rotate screen 180°), `xcalib` (invert colors)
 - **Audio & TTS:** `ffmpeg` (`ffplay`) or `mpv` or `pw-play`/`paplay` (sound alerts & flashbang), `espeak-ng` or `espeak` or `spd-say` (TTS), `wpctl` or `pactl` or `amixer` (mute system audio)
 

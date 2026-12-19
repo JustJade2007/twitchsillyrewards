@@ -308,10 +308,7 @@ public sealed class CapsLockOrControllerEffect : IEffectExecutor
 #if WINDOWS
             await NativeInterop.SendKeyPressAsync(0x5B, 60, context.CancellationToken); // VK_LWIN
 #else
-            if (PlatformHelper.IsCommandAvailable("xdotool"))
-            {
-                await PlatformHelper.RunCommandAsync("xdotool", ["key", "Super_L"], context.CancellationToken);
-            }
+            await LinuxKeyInjector.SendKeyPressAsync(0x5B, 60, context.CancellationToken);
 #endif
             var remaining = (end - DateTimeOffset.UtcNow).TotalMilliseconds;
             if (remaining <= 0) break;

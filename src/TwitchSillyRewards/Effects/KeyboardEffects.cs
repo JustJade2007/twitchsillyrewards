@@ -76,6 +76,9 @@ public sealed class RandomInputsEffect : IEffectExecutor
 
         int baseInterval = Math.Clamp(context.Item.Effect.IntervalMs, 300, 10000);
         var end = DateTimeOffset.UtcNow.AddSeconds(context.Item.DurationSeconds);
+#if !WINDOWS
+        bool warned = false;
+#endif
 
         while (DateTimeOffset.UtcNow < end && !context.CancellationToken.IsCancellationRequested)
         {
@@ -83,12 +86,10 @@ public sealed class RandomInputsEffect : IEffectExecutor
 #if WINDOWS
             await NativeInterop.SendKeyPressAsync(vk, 80, context.CancellationToken);
 #else
-            var sym = LinuxKeyMap.ToX11Keysym(vk);
-            if (sym != null && PlatformHelper.IsCommandAvailable("xdotool"))
+            if (!await LinuxKeyInjector.SendKeyPressAsync(vk, 80, context.CancellationToken) && !warned)
             {
-                await PlatformHelper.RunCommandAsync("xdotool", ["keydown", sym], context.CancellationToken);
-                await Task.Delay(80, context.CancellationToken);
-                await PlatformHelper.RunCommandAsync("xdotool", ["keyup", sym], context.CancellationToken);
+                warned = true;
+                context.LogInfo("Could not inject key press on Linux (requires X11 XTest / xdotool / wtype).");
             }
 #endif
 
