@@ -476,4 +476,48 @@ public sealed class CoreTests
         manager.SetMouseMultiplier(1.5);
         manager.ResetAllModifiers();
     }
+
+    [Fact]
+    public async Task EffectQueueService_TestCooldownAndRestart_PreventsSpamAndReplacesExisting()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"tsr_qtest_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            var cfgService = new ConfigService(tempDir);
+            var tokenStore = new TokenStore(tempDir);
+            var censor = new SlurCensorService();
+            var auth = new TwitchAuthService(cfgService, tokenStore);
+            var api = new TwitchApiService(cfgService, auth);
+            using var hooks = new LinuxInputHookManager();
+            using var queue = new EffectQueueService(cfgService, api, censor, hooks)
+            {
+                IsQueuePaused = true,
+                TestCooldown = TimeSpan.FromMilliseconds(200)
+            };
+
+            var effect = cfgService.Current.Effects[EffectIds.DisableKey];
+
+            await queue.TriggerTestEffectAsync(effect, "Space");
+            var firstId = Assert.Single(queue.PendingItems).QueueId;
+
+            // Immediate second click within cooldown should be ignored
+            await queue.TriggerTestEffectAsync(effect, "Space");
+            Assert.Single(queue.PendingItems);
+            Assert.Equal(firstId, queue.PendingItems[0].QueueId);
+
+            // After cooldown elapses, clicking Test again restarts/replaces the pending test
+            await Task.Delay(250);
+            await queue.TriggerTestEffectAsync(effect, "R");
+            var restarted = Assert.Single(queue.PendingItems);
+            Assert.NotEqual(firstId, restarted.QueueId);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+            {
+                Directory.Delete(tempDir, recursive: true);
+            }
+        }
+    }
 }

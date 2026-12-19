@@ -2,6 +2,11 @@
 
 All notable changes to **Twitch Silly Rewards** will be documented in this file.
 
+## [0.1.14] - 2026-12-18
+
+### Added
+- **Test Button Cooldown & Restart:** Added a 1.5-second per-effect cooldown on `TriggerTestEffectAsync` to prevent rapid-click spam, and automatically cancels/restarts any active or pending test instance of the same effect instead of stacking duplicates.
+
 ## [0.1.13] - 2026-12-18
 
 ### Fixed

@@ -17,6 +17,9 @@ public sealed class EffectQueueService : IDisposable
     private readonly SemaphoreSlim _dispatchSignal = new(0);
     private readonly object _stateLock = new();
     private readonly CancellationTokenSource _serviceCts = new();
+    private readonly Dictionary<string, DateTimeOffset> _lastTestTriggerUtc = new(StringComparer.OrdinalIgnoreCase);
+
+    public TimeSpan TestCooldown { get; set; } = TimeSpan.FromSeconds(1.5);
 
     public ObservableCollection<QueuedEffectItem> ActiveItems { get; } = [];
     public ObservableCollection<QueuedEffectItem> PendingItems { get; } = [];
@@ -114,7 +117,7 @@ public sealed class EffectQueueService : IDisposable
         StateChanged?.Invoke();
     }
 
-    public Task TriggerTestEffectAsync(EffectConfig effect, string? testInput = null)
+    public async Task TriggerTestEffectAsync(EffectConfig effect, string? testInput = null)
     {
         var args = new RedemptionEventArgs
         {
@@ -131,7 +134,45 @@ public sealed class EffectQueueService : IDisposable
         if (!parseResult.Success || parseResult.Value == null)
         {
             Log("Warning", effect.DisplayName, args.ViewerName, args.RawUserInput, $"Test input error: {parseResult.ErrorWithExample}");
-            return Task.CompletedTask;
+            return;
+        }
+
+        lock (_stateLock)
+        {
+            var now = DateTimeOffset.UtcNow;
+            if (_lastTestTriggerUtc.TryGetValue(effect.Id, out var last) && now - last < TestCooldown)
+            {
+                return;
+            }
+            _lastTestTriggerUtc[effect.Id] = now;
+        }
+
+        List<QueuedEffectItem> activeToRestart = [];
+        bool hadPending = false;
+        UiThread.Invoke(() =>
+        {
+            var pendingMatches = PendingItems
+                .Where(x => x.Redemption.IsTest && x.Effect.Id.Equals(effect.Id, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            foreach (var p in pendingMatches)
+            {
+                PendingItems.Remove(p);
+                hadPending = true;
+            }
+
+            activeToRestart.AddRange(ActiveItems.Where(x =>
+                x.Redemption.IsTest && x.Effect.Id.Equals(effect.Id, StringComparison.OrdinalIgnoreCase)));
+        });
+
+        foreach (var active in activeToRestart)
+        {
+            active.Outcome = RedemptionOutcome.Refunded;
+            active.CancellationSource.Cancel();
+        }
+
+        if (activeToRestart.Count > 0)
+        {
+            await Task.Delay(120);
         }
 
         var item = new QueuedEffectItem
@@ -145,10 +186,10 @@ public sealed class EffectQueueService : IDisposable
         };
 
         UiThread.Invoke(() => PendingItems.Add(item));
-        Log("Test", effect.DisplayName, args.ViewerName, parseResult.Value.CensoredComment, $"Queued test for {effect.DisplayName}");
+        var actionWord = (activeToRestart.Count > 0 || hadPending) ? "Restarted" : "Queued";
+        Log("Test", effect.DisplayName, args.ViewerName, parseResult.Value.CensoredComment, $"{actionWord} test for {effect.DisplayName}");
         _dispatchSignal.Release();
         StateChanged?.Invoke();
-        return Task.CompletedTask;
     }
 
     public void CancelQueuedOrActive(Guid queueId)
