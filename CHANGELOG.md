@@ -2,6 +2,11 @@
 
 All notable changes to **Twitch Silly Rewards** will be documented in this file.
 
+## [0.1.17] - 2026-12-18
+
+### Changed
+- **Disable Blur Screen on Linux:** Disabled **Blur Screen** by default, in config loading, in the UI (toggle/test/create missing), and in `BlurScreenEffect.ExecuteAsync` on Linux systems so it remains Windows-only.
+
 ## [0.1.16] - 2026-12-18
 
 ### Fixed

@@ -199,9 +199,17 @@ public partial class MainWindow : Window
         }
     }
 
-    private void EffectToggle_Changed(object? sender, RoutedEventArgs e)
+    private async void EffectToggle_Changed(object? sender, RoutedEventArgs e)
     {
         if (_isLoadingUi) return;
+        if (!OperatingSystem.IsWindows() &&
+            _configService.Current.Effects.TryGetValue(EffectIds.BlurScreen, out var blur) &&
+            blur.Enabled)
+        {
+            blur.Enabled = false;
+            LoadUiFromConfig();
+            await DialogHelper.ShowMessageAsync(this, "Windows Only", "Blur Screen is disabled on Linux.");
+        }
         _configService.Save();
     }
 
@@ -275,6 +283,11 @@ public partial class MainWindow : Window
     {
         if (sender is Button { Tag: string id } && _configService.Current.Effects.TryGetValue(id, out var effect))
         {
+            if (!OperatingSystem.IsWindows() && id == EffectIds.BlurScreen)
+            {
+                await DialogHelper.ShowMessageAsync(this, "Windows Only", "Blur Screen is disabled on Linux.");
+                return;
+            }
             string? input = _selectedEffect?.Id == id ? CfgTestInputBox.Text : null;
             await _queueService.TriggerTestEffectAsync(effect, input);
         }
@@ -306,6 +319,10 @@ public partial class MainWindow : Window
         int createdCount = 0;
         foreach (var effect in _configService.Current.Effects.Values.Where(x => string.IsNullOrWhiteSpace(x.LinkedRewardId)))
         {
+            if (!OperatingSystem.IsWindows() && effect.Id == EffectIds.BlurScreen)
+            {
+                continue;
+            }
             var prompt = PromptBuilderService.BuildRewardPrompt(effect, _configService.Current.Sounds);
             if (await _apiService.CreateCustomRewardAsync(effect, prompt) != null)
             {

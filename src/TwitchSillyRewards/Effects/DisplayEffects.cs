@@ -431,10 +431,10 @@ public sealed class BlurScreenEffect : IEffectExecutor
 
     public async Task ExecuteAsync(EffectExecutionContext context)
     {
+#if WINDOWS
         Window? blurWindow = null;
         bool heavy = context.Item.Parsed.BlurMode == BlurIntensityMode.Heavy;
 
-#if WINDOWS
         Image? imageControl = null;
         Avalonia.Media.Imaging.WriteableBitmap? writeable = null;
 
@@ -512,30 +512,8 @@ public sealed class BlurScreenEffect : IEffectExecutor
             }
         }
 #else
-        await UiThread.InvokeAsync(() =>
-        {
-            blurWindow = ScreenOverlayEffect.CreateClickThroughFullScreenWindow();
-            blurWindow.TransparencyLevelHint =
-            [
-                WindowTransparencyLevel.AcrylicBlur,
-                WindowTransparencyLevel.Blur,
-                WindowTransparencyLevel.Transparent
-            ];
-            blurWindow.Background = new SolidColorBrush(Color.FromArgb(heavy ? (byte)155 : (byte)95, 22, 22, 28));
-            blurWindow.Show();
-        });
-
-        try
-        {
-            await Task.Delay(TimeSpan.FromSeconds(context.Item.DurationSeconds), context.CancellationToken);
-        }
-        finally
-        {
-            if (blurWindow != null)
-            {
-                await UiThread.InvokeAsync(() => blurWindow.Close());
-            }
-        }
+        await Task.CompletedTask;
+        throw new InvalidOperationException("Blur Screen is disabled on Linux.");
 #endif
     }
 }

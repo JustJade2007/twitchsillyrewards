@@ -318,8 +318,11 @@ public static class EffectDefaults
             {
                 Id = EffectIds.BlurScreen,
                 DisplayName = "Blur Screen",
-                Description = "Blurs the entire screen in real time.",
+                Description = OperatingSystem.IsWindows()
+                    ? "Blurs the entire screen in real time."
+                    : "Blurs the entire screen in real time (Windows only).",
                 Category = EffectCategory.Display,
+                Enabled = OperatingSystem.IsWindows(),
                 DurationSeconds = 15,
                 DefaultCost = 450,
                 AllowViewerChoice = true,

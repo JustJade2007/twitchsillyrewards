@@ -520,4 +520,11 @@ public sealed class CoreTests
             }
         }
     }
+
+    [Fact]
+    public void BlurScreen_IsDisabledOnLinuxAndEnabledOnWindowsByDefault()
+    {
+        var cfg = new AppConfig();
+        Assert.Equal(OperatingSystem.IsWindows(), cfg.Effects[EffectIds.BlurScreen].Enabled);
+    }
 }

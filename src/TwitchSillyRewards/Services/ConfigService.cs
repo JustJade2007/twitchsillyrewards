@@ -165,5 +165,10 @@ public sealed class ConfigService
                 config.Effects[id] = def;
             }
         }
+
+        if (!OperatingSystem.IsWindows() && config.Effects.TryGetValue(EffectIds.BlurScreen, out var blur))
+        {
+            blur.Enabled = false;
+        }
     }
 }
