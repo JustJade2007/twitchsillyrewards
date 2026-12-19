@@ -2,6 +2,11 @@
 
 All notable changes to **Twitch Silly Rewards** will be documented in this file.
 
+## [0.1.18] - 2026-12-18
+
+### Changed
+- **Remove Desktop Goose on Linux:** Removed the Desktop Goose option from `FakePopupOrGoose` defaults, Twitch reward prompts, `ViewerInputParser`, and `FakePopupOrGooseEffect` on Linux systems (keeping custom Fake Error popups).
+
 ## [0.1.17] - 2026-12-18
 
 ### Changed

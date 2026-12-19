@@ -333,15 +333,19 @@ public static class EffectDefaults
             new()
             {
                 Id = EffectIds.FakePopupOrGoose,
-                DisplayName = "Fake Error / Desktop Goose",
-                Description = "Spawns a custom Windows error popup or desktop goose.",
+                DisplayName = OperatingSystem.IsWindows() ? "Fake Error / Desktop Goose" : "Fake Error Popup",
+                Description = OperatingSystem.IsWindows()
+                    ? "Spawns a custom Windows error popup or desktop goose."
+                    : "Spawns a custom fake error popup.",
                 Category = EffectCategory.Chaos,
                 DurationSeconds = 20,
                 DefaultCost = 600,
                 AllowViewerChoice = true,
                 RequireViewerInput = true,
                 PopupMode = PopupMode.FakeError,
-                AutoLinkKeywords = ["error", "popup", "goose", "desktop goose"]
+                AutoLinkKeywords = OperatingSystem.IsWindows()
+                    ? ["error", "popup", "goose", "desktop goose"]
+                    : ["error", "popup"]
             },
             new()
             {

@@ -17,14 +17,14 @@ public sealed class FakePopupOrGooseEffect : IEffectExecutor
 
     public async Task ExecuteAsync(EffectExecutionContext context)
     {
+#if WINDOWS
         if (context.Item.Parsed.PopupMode == PopupMode.DesktopGoose)
         {
             await RunDesktopGooseAsync(context);
+            return;
         }
-        else
-        {
-            await RunFakeErrorPopupAsync(context);
-        }
+#endif
+        await RunFakeErrorPopupAsync(context);
     }
 
     private static async Task RunFakeErrorPopupAsync(EffectExecutionContext context)

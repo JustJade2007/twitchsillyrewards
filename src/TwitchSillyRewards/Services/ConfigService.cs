@@ -166,9 +166,16 @@ public sealed class ConfigService
             }
         }
 
-        if (!OperatingSystem.IsWindows() && config.Effects.TryGetValue(EffectIds.BlurScreen, out var blur))
+        if (!OperatingSystem.IsWindows())
         {
-            blur.Enabled = false;
+            if (config.Effects.TryGetValue(EffectIds.BlurScreen, out var blur))
+            {
+                blur.Enabled = false;
+            }
+            if (config.Effects.TryGetValue(EffectIds.FakePopupOrGoose, out var popup))
+            {
+                popup.PopupMode = PopupMode.FakeError;
+            }
         }
     }
 }

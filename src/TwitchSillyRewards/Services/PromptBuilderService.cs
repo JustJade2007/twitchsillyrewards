@@ -48,11 +48,15 @@ public static class PromptBuilderService
                 ? $"Blurs the screen for {effect.DurationSeconds}s. Type: Light or Heavy (Ex: Heavy)"
                 : $"Blurs the screen ({effect.BlurMode}) for {effect.DurationSeconds}s.",
 
-            EffectIds.FakePopupOrGoose => effect.AllowViewerChoice
-                ? "Spawns a fake error or goose! Format: Title | Message | Button (or type goose)"
-                : effect.PopupMode == PopupMode.DesktopGoose
-                    ? $"Spawns a Desktop Goose for {effect.DurationSeconds}s."
-                    : "Spawns a fake Windows error popup.",
+            EffectIds.FakePopupOrGoose => OperatingSystem.IsWindows()
+                ? (effect.AllowViewerChoice
+                    ? "Spawns a fake error or goose! Format: Title | Message | Button (or type goose)"
+                    : effect.PopupMode == PopupMode.DesktopGoose
+                        ? $"Spawns a Desktop Goose for {effect.DurationSeconds}s."
+                        : "Spawns a fake Windows error popup.")
+                : (effect.AllowViewerChoice
+                    ? "Spawns a fake error popup! Format: Title | Message | Button"
+                    : "Spawns a custom fake error popup."),
 
             EffectIds.CapsLockOrController => effect.ChaosMode == ChaosMode.WinKeySpam
                 ? $"Repeatedly presses the Windows key for {effect.DurationSeconds}s."

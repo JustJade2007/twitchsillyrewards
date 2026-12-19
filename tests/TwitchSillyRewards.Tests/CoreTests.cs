@@ -527,4 +527,27 @@ public sealed class CoreTests
         var cfg = new AppConfig();
         Assert.Equal(OperatingSystem.IsWindows(), cfg.Effects[EffectIds.BlurScreen].Enabled);
     }
+
+    [Fact]
+    public void FakePopupOrGoose_GooseOptionIsWindowsOnly()
+    {
+        var cfg = new AppConfig();
+        var censor = new SlurCensorService();
+        var effect = cfg.Effects[EffectIds.FakePopupOrGoose];
+
+        var res = ViewerInputParser.ParseForEffect(effect, "goose", cfg, censor);
+        var prompt = PromptBuilderService.BuildRewardPrompt(effect, cfg.Sounds);
+
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.True(res.Success);
+            Assert.Equal(PopupMode.DesktopGoose, res.Value!.PopupMode);
+            Assert.Contains("goose", prompt, StringComparison.OrdinalIgnoreCase);
+        }
+        else
+        {
+            Assert.False(res.Success);
+            Assert.DoesNotContain("goose", prompt, StringComparison.OrdinalIgnoreCase);
+        }
+    }
 }

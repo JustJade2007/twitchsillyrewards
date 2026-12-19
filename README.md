@@ -1,6 +1,6 @@
 ![Twitch Silly Rewards Banner](assets/banner.png)
 
-# Twitch Silly Rewards (`v0.1.17`)
+# Twitch Silly Rewards (`v0.1.18`)
 
 [![Release from Changelog](https://github.com/JustJade2007/twitchsillyrewards/actions/workflows/release.yml/badge.svg?branch=release&event=release)](https://github.com/JustJade2007/twitchsillyrewards/actions/workflows/release.yml)
 
@@ -44,7 +44,7 @@ A local-first desktop app (**C# / .NET 9 + Avalonia UI**) for **Windows and Linu
 | 10 | **Rotate Screen 180°** | Display | Flips the primary monitor upside down temporarily | *(No input required)* |
 | 11 | **Flashbang / Vignette / Dim** | Display | Click-through flashbang (with bundled flashbang audio & volume), dark vignette, or screen dim | `Flashbang`, `Vignette`, or `Dim` |
 | 12 | **Blur Screen** | Display | Click-through mild fullscreen blur so games stay playable *(Windows only)* | `Light` or `Heavy` |
-| 13 | **Fake Error / Desktop Goose** | Chaos | Spawns a custom Windows error popup (censored `###`) or a Desktop Goose | `Title \| Message \| Button` or `goose` |
+| 13 | **Fake Error / Desktop Goose** | Chaos | Spawns a custom error popup (censored `###`) or a Desktop Goose *(Windows only)* | `Title \| Message \| Button` or `goose` |
 | 14 | **Windows Key Spam / Controller** | Chaos | Repeatedly presses the Windows key or cycles virtual controller | *(No input required)* |
 | 15 | **End Stream / Turn Off PC** | Chaos | Closes OBS/Streamlabs or shuts down/sleeps PC after a cancellable countdown *(off by default)* | `EndStream`, `Shutdown`, or `Sleep` |
 | 16 | **Timeout a Viewer** | Chaos | Times out a viewer (protects Broadcaster, Mods, VIPs, and Subs) | `<username>` (e.g. `someviewer`) |

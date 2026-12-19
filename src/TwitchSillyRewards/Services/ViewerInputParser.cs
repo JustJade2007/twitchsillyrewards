@@ -533,7 +533,7 @@ public static partial class ViewerInputParser
         SlurCensorService censor,
         string censored)
     {
-        if (effect.PopupMode == PopupMode.DesktopGoose && (!effect.AllowViewerChoice || string.IsNullOrWhiteSpace(input)))
+        if (OperatingSystem.IsWindows() && effect.PopupMode == PopupMode.DesktopGoose && (!effect.AllowViewerChoice || string.IsNullOrWhiteSpace(input)))
         {
             return ParseResult<ParsedEffectRequest>.Ok(new ParsedEffectRequest
             {
@@ -544,6 +544,11 @@ public static partial class ViewerInputParser
 
         if (effect.AllowViewerChoice && input.Trim().Equals("goose", StringComparison.OrdinalIgnoreCase))
         {
+            if (!OperatingSystem.IsWindows())
+            {
+                return ParseResult<ParsedEffectRequest>.Fail("Desktop Goose is only available on Windows. Format: Title | Message | Button (Example: \"Error | Skill issue detected | OK\")");
+            }
+
             return ParseResult<ParsedEffectRequest>.Ok(new ParsedEffectRequest
             {
                 PopupMode = PopupMode.DesktopGoose,
