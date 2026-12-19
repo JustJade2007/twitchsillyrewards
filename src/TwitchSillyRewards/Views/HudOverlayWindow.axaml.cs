@@ -12,6 +12,8 @@ public partial class HudOverlayWindow : Window
 {
     private readonly ConfigService _configService;
     private readonly EffectQueueService _queueService;
+    private bool _wasVisible;
+    private DateTimeOffset _lastRaiseUtc = DateTimeOffset.MinValue;
 
     public HudOverlayWindow(ConfigService configService, EffectQueueService queueService)
     {
@@ -30,6 +32,7 @@ public partial class HudOverlayWindow : Window
         var cfg = _configService.Current;
         if (!cfg.NativeHudEnabled || (_queueService.ActiveItems.Count == 0 && _queueService.PendingItems.Count == 0))
         {
+            _wasVisible = false;
             Hide();
             return;
         }
@@ -127,6 +130,19 @@ public partial class HudOverlayWindow : Window
 
         Show();
         UpdateCornerPosition(cfg.NativeHudCorner);
+
+        if (!_wasVisible)
+        {
+            _wasVisible = true;
+            Topmost = true;
+            PlatformHelper.SetWindowClickThrough(this);
+            _lastRaiseUtc = DateTimeOffset.UtcNow;
+        }
+        else if (DateTimeOffset.UtcNow - _lastRaiseUtc >= TimeSpan.FromSeconds(1))
+        {
+            PlatformHelper.EnsureWindowAlwaysOnTop(this);
+            _lastRaiseUtc = DateTimeOffset.UtcNow;
+        }
     }
 
     private void UpdateCornerPosition(HudCorner corner)

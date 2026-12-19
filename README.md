@@ -1,6 +1,6 @@
 ![Twitch Silly Rewards Banner](assets/banner.png)
 
-# Twitch Silly Rewards (`v0.1.11`)
+# Twitch Silly Rewards (`v0.1.12`)
 
 [![Release from Changelog](https://github.com/JustJade2007/twitchsillyrewards/actions/workflows/release.yml/badge.svg?branch=release&event=release)](https://github.com/JustJade2007/twitchsillyrewards/actions/workflows/release.yml)
 

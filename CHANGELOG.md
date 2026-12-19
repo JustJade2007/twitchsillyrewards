@@ -2,6 +2,11 @@
 
 All notable changes to **Twitch Silly Rewards** will be documented in this file.
 
+## [0.1.12] - 2026-12-18
+
+### Fixed
+- **Linux HUD Always-On-Top:** Added X11 `_NET_WM_WINDOW_TYPE_NOTIFICATION`, `_NET_WM_STATE_ABOVE` / `_NET_WM_STATE_STICKY`, and `XRaiseWindow` hints in `PlatformHelper` and re-applied them on HUD show/refresh so the active effects alert stays above focused/primary windows on Linux.
+
 ## [0.1.11] - 2026-12-18
 
 ### Added
