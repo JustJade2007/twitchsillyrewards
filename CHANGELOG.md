@@ -2,6 +2,11 @@
 
 All notable changes to **Twitch Silly Rewards** will be documented in this file.
 
+## [0.1.15] - 2026-12-18
+
+### Fixed
+- **Linux Alt+Tab & Minimize:** Added native X11 ICCCM (`XIconifyWindow`) minimize and EWMH (`_NET_CLIENT_LIST_STACKING` + `_NET_ACTIVE_WINDOW`) window switching in `LinuxKeyInjector` (with `XTest` / `xdotool` fallbacks) so **Alt+Tab / Minimize** works reliably on Linux without requiring `xdotool`.
+
 ## [0.1.14] - 2026-12-18
 
 ### Added

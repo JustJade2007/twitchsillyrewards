@@ -26,7 +26,10 @@ public sealed class WindowDisruptEffect : IEffectExecutor
 #if WINDOWS
                 NativeInterop.SendAltTab();
 #else
-                await LinuxKeyInjector.SendAltTabAsync(context.CancellationToken);
+                if (!await LinuxKeyInjector.SendAltTabAsync(context.CancellationToken))
+                {
+                    context.LogInfo("Alt+Tab failed on Linux (requires X11 EWMH/XTest or xdotool).");
+                }
 #endif
             }
             else
@@ -38,9 +41,9 @@ public sealed class WindowDisruptEffect : IEffectExecutor
                     NativeInterop.ShowWindow(hwnd, NativeInterop.SW_MINIMIZE);
                 }
 #else
-                if (PlatformHelper.IsCommandAvailable("xdotool"))
+                if (!await LinuxKeyInjector.MinimizeActiveWindowAsync(context.CancellationToken))
                 {
-                    await PlatformHelper.RunCommandAsync("xdotool", ["getactivewindow", "windowminimize"], context.CancellationToken);
+                    context.LogInfo("Minimize failed on Linux (requires X11 ICCCM/EWMH or xdotool).");
                 }
 #endif
             }
