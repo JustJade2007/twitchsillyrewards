@@ -8,7 +8,7 @@ All notable changes to **Twitch Silly Rewards** will be documented in this file.
 - **Cross-Platform Linux Support (`linux-x64`):** Migrated the desktop UI from WPF to **Avalonia UI 11** and multi-targeted `net9.0-windows` and `net9.0` so the app runs natively on both Windows and Linux.
 - **Linux Platform & Effect Backends:** Added `LinuxInputHookManager` (`xinput`, `xmodmap`, and X11 `Ctrl+Shift+Backspace` emergency stop), `LinuxAudioBackend` (`ffplay`/`mpv`/`pw-play`/`paplay`, `espeak-ng`/`espeak`/`spd-say`, `wpctl`/`pactl`/`amixer`), `xrandr` screen rotation, `xcalib` color inversion, `xdotool` window/input actions, and `systemctl` power actions.
 - **Linux Secret Encryption at Rest:** Added `SecretProtector` using Windows DPAPI on Windows and AES-256-GCM with a `0600` local key (`~/.local/share/TwitchSillyRewards/.key`) on Linux.
-- **Linux Build & Release Pipeline:** Added `build.sh` and `Launch-TwitchSillyRewards.sh`, and updated `.github/workflows/release.yml` to build, test, and publish both `TwitchSillyRewards.exe` and `TwitchSillyRewards-linux-x64.tar.gz` in GitHub Releases.
+- **Linux Build & Release Pipeline:** Added `build.sh` and `Launch-TwitchSillyRewards.sh`, and updated `.github/workflows/release.yml` to build, test, and publish `TwitchSillyRewards.exe`, `TwitchSillyRewards-x86_64.AppImage`, and `TwitchSillyRewards-linux-x64.tar.gz` in GitHub Releases.
 
 ## [0.1.10] - 2026-12-13
 

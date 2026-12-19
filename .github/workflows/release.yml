@@ -181,11 +181,13 @@ jobs:
           cp Launch-TwitchSillyRewards.sh dist/linux/Launch-TwitchSillyRewards.sh
           tar -C dist/linux -czf dist/TwitchSillyRewards-linux-x64.tar.gz TwitchSillyRewards Launch-TwitchSillyRewards.sh
 
-      - name: Upload Linux release artifact
+      - name: Upload Linux release artifacts
         uses: actions/upload-artifact@v4
         with:
           name: linux-release
-          path: dist/TwitchSillyRewards-linux-x64.tar.gz
+          path: |
+            dist/TwitchSillyRewards-x86_64.AppImage
+            dist/TwitchSillyRewards-linux-x64.tar.gz
 
   publish:
     needs: [prepare, build-windows, build-linux]
@@ -208,4 +210,5 @@ jobs:
           files: |
             release-artifacts/windows-release/TwitchSillyRewards.exe
             release-artifacts/windows-release/.jade-release/*
+            release-artifacts/linux-release/TwitchSillyRewards-x86_64.AppImage
             release-artifacts/linux-release/TwitchSillyRewards-linux-x64.tar.gz

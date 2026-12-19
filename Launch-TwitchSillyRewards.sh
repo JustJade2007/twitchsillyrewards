@@ -12,8 +12,20 @@ if [[ -x "$SCRIPT_DIR/TwitchSillyRewards" ]]; then
   exec "$SCRIPT_DIR/TwitchSillyRewards" "$@"
 fi
 
+if [[ -x "$SCRIPT_DIR/dist/TwitchSillyRewards-x86_64.AppImage" ]]; then
+  exec "$SCRIPT_DIR/dist/TwitchSillyRewards-x86_64.AppImage" "$@"
+fi
+
+if [[ -x "$SCRIPT_DIR/TwitchSillyRewards-x86_64.AppImage" ]]; then
+  exec "$SCRIPT_DIR/TwitchSillyRewards-x86_64.AppImage" "$@"
+fi
+
 echo "Executable not found. Building Twitch Silly Rewards for Linux..."
 bash "$SCRIPT_DIR/build.sh"
+
+if [[ -x "$SCRIPT_DIR/dist/TwitchSillyRewards-x86_64.AppImage" ]]; then
+  exec "$SCRIPT_DIR/dist/TwitchSillyRewards-x86_64.AppImage" "$@"
+fi
 
 if [[ -x "$SCRIPT_DIR/dist/linux/TwitchSillyRewards" ]]; then
   exec "$SCRIPT_DIR/dist/linux/TwitchSillyRewards" "$@"

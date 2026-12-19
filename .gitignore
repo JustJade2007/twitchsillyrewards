@@ -4,6 +4,7 @@ obj/
 out/
 .avalonia-build-tasks/
 dist/*.exe
+dist/*.AppImage
 dist/*.tar.gz
 dist/linux/
 dist/*.pdb
@@ -27,6 +28,7 @@ logs/
 .jade-release/
 .jade-backup/
 *.jade-new
+.appimage-tools/
 
 # IDE and assistant configs
 .vs/

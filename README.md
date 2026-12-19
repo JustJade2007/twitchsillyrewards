@@ -60,7 +60,7 @@ A local-first desktop app (**C# / .NET 9 + Avalonia UI**) for **Windows and Linu
    - **Category:** Application Integration
 2. **Launch the App:**
    - **Windows:** Run `Launch-TwitchSillyRewards.bat` (or `dist\TwitchSillyRewards.exe`).
-   - **Linux:** Run `./Launch-TwitchSillyRewards.sh` (or `./dist/linux/TwitchSillyRewards` / extracted `TwitchSillyRewards` from `TwitchSillyRewards-linux-x64.tar.gz`).
+   - **Linux:** Run `dist/TwitchSillyRewards-x86_64.AppImage` (double-click or `chmod +x TwitchSillyRewards-x86_64.AppImage && ./TwitchSillyRewards-x86_64.AppImage`), or use `./Launch-TwitchSillyRewards.sh` / `./dist/linux/TwitchSillyRewards`.
 3. **Connect Twitch:**
    - Open **Settings & Updates**, paste your **Client ID** (and optional **Client Secret**), and click **Save & Connect Twitch**.
 4. **Sync or Create Rewards:**
@@ -86,7 +86,7 @@ This runs the unit tests and outputs the standalone executable to `dist\TwitchSi
 chmod +x build.sh Launch-TwitchSillyRewards.sh
 ./build.sh
 ```
-This runs the unit tests and outputs the standalone binary to `dist/linux/TwitchSillyRewards`.
+This runs the unit tests and outputs both the standalone binary (`dist/linux/TwitchSillyRewards`) and the AppImage (`dist/TwitchSillyRewards-x86_64.AppImage`).
 
 **Optional Linux System Utilities (for OS-level effects):**
 - **Input & Window Effects (X11):** `xinput` (mouse inversion/sensitivity), `xmodmap` (disable/swap keys), `xdotool` (random inputs, Alt+Tab, minimize, cursor tug, Super key)
