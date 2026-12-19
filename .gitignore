@@ -29,6 +29,8 @@ logs/
 .jade-backup/
 *.jade-new
 .appimage-tools/
+release-notes.md
+release-win/
 
 # IDE and assistant configs
 .vs/

@@ -91,7 +91,7 @@ jobs:
           "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           "exists=$exists" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-          Set-Content -Path ".release-notes.md" -Value $notes -Encoding utf8
+          Set-Content -Path "release-notes.md" -Value $notes -Encoding utf8
           Write-Host "Parsed version: $version (tag: $tag, already exists: $exists, sections included: $($collected.Count))"
 
       - name: Upload release notes artifact
@@ -99,7 +99,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: release-notes
-          path: .release-notes.md
+          path: release-notes.md
+          if-no-files-found: error
 
   build-windows:
     needs: prepare
@@ -152,13 +153,21 @@ jobs:
           }
           & .\.jade-tools\JadeAdmin.exe @signArgs
 
+      - name: Stage and upload Windows release artifacts
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "release-win" | Out-Null
+          Copy-Item "dist/TwitchSillyRewards.exe" "release-win/" -Force
+          if (Test-Path ".jade-release") {
+            Copy-Item ".jade-release/*" "release-win/" -Force
+          }
+
       - name: Upload Windows release artifacts
         uses: actions/upload-artifact@v4
         with:
           name: windows-release
-          path: |
-            dist/TwitchSillyRewards.exe
-            .jade-release/*
+          path: release-win/*
+          if-no-files-found: error
 
   build-linux:
     needs: prepare
@@ -200,15 +209,19 @@ jobs:
         with:
           path: release-artifacts
 
+      - name: Verify release notes
+        run: |
+          test -s release-artifacts/release-notes/release-notes.md
+          cat release-artifacts/release-notes/release-notes.md
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.prepare.outputs.tag }}
           name: "Twitch Silly Rewards ${{ needs.prepare.outputs.tag }}"
-          body_path: release-artifacts/release-notes/.release-notes.md
+          body_path: release-artifacts/release-notes/release-notes.md
           fail_on_unmatched_files: false
           files: |
-            release-artifacts/windows-release/TwitchSillyRewards.exe
-            release-artifacts/windows-release/.jade-release/*
+            release-artifacts/windows-release/*
             release-artifacts/linux-release/TwitchSillyRewards-x86_64.AppImage
             release-artifacts/linux-release/TwitchSillyRewards-linux-x64.tar.gz
