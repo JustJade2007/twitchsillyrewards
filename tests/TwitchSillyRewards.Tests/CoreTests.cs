@@ -1,5 +1,9 @@
+using System.IO;
+using System.Text;
 using System.Text.Json;
+using TwitchSillyRewards.Effects;
 using TwitchSillyRewards.Models;
+using TwitchSillyRewards.Platform;
 using TwitchSillyRewards.Services;
 using TwitchSillyRewards.Services.Twitch;
 using Xunit;
@@ -147,12 +151,14 @@ public sealed class CoreTests
         Assert.Contains("Heavy", invalid.ErrorWithExample);
     }
 
+#if WINDOWS
     [Fact]
     public void NativeInterop_InputStruct_HasExpectedWin32Size()
     {
         int expected = Environment.Is64BitProcess ? 40 : 28;
         Assert.Equal(expected, System.Runtime.InteropServices.Marshal.SizeOf<TwitchSillyRewards.Native.NativeInterop.INPUT>());
     }
+#endif
 
     [Fact]
     public void ViewerInputParser_NewStreamAndGameEffects_ParseCorrectly()
@@ -408,5 +414,66 @@ public sealed class CoreTests
 
         await Task.WhenAll(writers.Concat(readers));
         Assert.Equal(50, feed.Count);
+    }
+
+    [Fact]
+    public void SecretProtector_RoundTripsBytes()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"tsr_test_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            var raw = Encoding.UTF8.GetBytes("{\"ClientId\":\"abc123\",\"ClientSecret\":\"sec456\"}");
+            var encrypted = SecretProtector.Protect(raw, tempDir);
+            Assert.NotEqual(raw, encrypted);
+
+            var decrypted = SecretProtector.Unprotect(encrypted, tempDir);
+            Assert.Equal(raw, decrypted);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+            {
+                Directory.Delete(tempDir, recursive: true);
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(0x41, "a")]
+    [InlineData(0x5A, "z")]
+    [InlineData(0x30, "0")]
+    [InlineData(0x39, "9")]
+    [InlineData(0x20, "space")]
+    [InlineData(0x1B, "Escape")]
+    [InlineData(0x70, "F1")]
+    [InlineData(0x7B, "F12")]
+    [InlineData(0x26, "Up")]
+    [InlineData(0x5B, "Super_L")]
+    public void LinuxKeyMap_MapsVirtualKeysToX11Keysyms(int vk, string expectedKeysym)
+    {
+        Assert.Equal(expectedKeysym, LinuxKeyMap.ToX11Keysym(vk));
+    }
+
+    [Theory]
+    [InlineData("gnome-shell")]
+    [InlineData("Xorg")]
+    [InlineData("obs")]
+    [InlineData("bash")]
+    [InlineData("pipewire")]
+    public void CloseGameEffect_ExcludesLinuxSystemAndStreamingProcesses(string processName)
+    {
+        Assert.True(CloseGameEffect.IsExcludedNonGameProcess(processName));
+    }
+
+    [Fact]
+    public void LinuxInputHookManager_ResetAllModifiers_DoesNotThrow()
+    {
+        using var manager = new LinuxInputHookManager();
+        manager.AddBlockedKey(0x20);
+        manager.SetSwappedKeys(0x41, 0x42);
+        manager.SetMouseInversion(true, false);
+        manager.SetMouseMultiplier(1.5);
+        manager.ResetAllModifiers();
     }
 }

@@ -1,5 +1,6 @@
 using TwitchSillyRewards.Models;
 using TwitchSillyRewards.Native;
+using TwitchSillyRewards.Platform;
 
 namespace TwitchSillyRewards.Effects;
 
@@ -79,7 +80,17 @@ public sealed class RandomInputsEffect : IEffectExecutor
         while (DateTimeOffset.UtcNow < end && !context.CancellationToken.IsCancellationRequested)
         {
             int vk = keys[Random.Shared.Next(keys.Count)];
+#if WINDOWS
             await NativeInterop.SendKeyPressAsync(vk, 80, context.CancellationToken);
+#else
+            var sym = LinuxKeyMap.ToX11Keysym(vk);
+            if (sym != null && PlatformHelper.IsCommandAvailable("xdotool"))
+            {
+                await PlatformHelper.RunCommandAsync("xdotool", ["keydown", sym], context.CancellationToken);
+                await Task.Delay(80, context.CancellationToken);
+                await PlatformHelper.RunCommandAsync("xdotool", ["keyup", sym], context.CancellationToken);
+            }
+#endif
 
             int jitter = Random.Shared.Next(baseInterval / 2, baseInterval + baseInterval / 2);
             var remaining = (end - DateTimeOffset.UtcNow).TotalMilliseconds;

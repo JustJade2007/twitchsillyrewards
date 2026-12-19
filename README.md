@@ -1,16 +1,16 @@
 ![Twitch Silly Rewards Banner](assets/banner.png)
 
-# Twitch Silly Rewards (`v0.1.10`)
+# Twitch Silly Rewards (`v0.1.11`)
 
 [![Release from Changelog](https://github.com/JustJade2007/twitchsillyrewards/actions/workflows/release.yml/badge.svg?branch=release&event=release)](https://github.com/JustJade2007/twitchsillyrewards/actions/workflows/release.yml)
 
-A local-first Windows desktop app (**C# / .NET 9 WPF**) for Twitch Channel Point redeemable effects (18 built-in effects). Streamers can create or auto-link Twitch Channel Point rewards, customize viewer-selectable inputs, manage a local sound alert library, and auto-accept or auto-refund redemptions with helpful chat messages.
+A local-first desktop app (**C# / .NET 9 + Avalonia UI**) for **Windows and Linux** that powers Twitch Channel Point redeemable effects (18 built-in effects). Streamers can create or auto-link Twitch Channel Point rewards, customize viewer-selectable inputs, manage a local sound alert library, and auto-accept or auto-refund redemptions with helpful chat messages.
 
 ---
 
 ## Features
 
-- **100% Local Configuration & Credentials:** All settings, sound clips, and DPAPI-encrypted OAuth tokens stay on your machine (`config.json`, `tokens.json`, `sounds/`).
+- **100% Local Configuration & Credentials:** All settings, sound clips, and encrypted OAuth tokens/credentials stay on your machine (`config.json`, `tokens.json`, `credentials.dat`, `sounds/`), encrypted with DPAPI on Windows and AES-256-GCM on Linux.
 - **Real-Time Twitch EventSub WebSockets:** No port forwarding or external server required.
 - **Auto-Link & 1-Click Reward Creation:** Detects existing Channel Point rewards on your channel, auto-links them by title/keywords, or creates app-managed rewards directly from the UI.
 - **Viewer-Chosen Parameters & Auto-Refund:**
@@ -22,7 +22,7 @@ A local-first Windows desktop app (**C# / .NET 9 WPF**) for Twitch Channel Point
   - **Fake Windows Error:** `Title | Message | Button` (or `goose` for Desktop Goose)
   - Invalid formats or disabled effects automatically refund the viewer's Channel Points (on app-managed rewards) and reply in chat with an example (and available sound names).
 - **Built-In Slur Censor (`###`):** Filters slurs (including leetspeak/spaced evasions) and custom blocked words across Fake Error popups, TTS, HUD, and OBS overlays.
-- **Native Windows HUD & OBS Browser Source:** Click-through corner HUD plus a local OBS Browser Source at `http://localhost:8765/overlay` and a read-only `GET http://localhost:8765/api/redemptions` JSON feed for Stream Chat Overlay / local overlay integrations (covering all Twitch Channel Point redemptions).
+- **Native Desktop HUD & OBS Browser Source:** Click-through corner HUD plus a local OBS Browser Source at `http://localhost:8765/overlay` and a read-only `GET http://localhost:8765/api/redemptions` JSON feed for Stream Chat Overlay / local overlay integrations (covering all Twitch Channel Point redemptions).
 - **Emergency Stop (`Ctrl+Shift+Backspace`):** Instantly cancels all active effects and restores mouse, keyboard, audio, color filter, and display orientation.
 - **Auto-Update Ready:** Integrates with [Just Jade Launcher](https://github.com/JustJade2007/Jade-s-Launcher) (`jade-project.json` + `JadeUpdater.exe`) and falls back to GitHub Releases.
 
@@ -59,7 +59,8 @@ A local-first Windows desktop app (**C# / .NET 9 WPF**) for Twitch Channel Point
    - **OAuth Redirect URL:** `http://localhost:8765/callback`
    - **Category:** Application Integration
 2. **Launch the App:**
-   - Run `Launch-TwitchSillyRewards.bat` (or `dist\TwitchSillyRewards.exe`).
+   - **Windows:** Run `Launch-TwitchSillyRewards.bat` (or `dist\TwitchSillyRewards.exe`).
+   - **Linux:** Run `./Launch-TwitchSillyRewards.sh` (or `./dist/linux/TwitchSillyRewards` / extracted `TwitchSillyRewards` from `TwitchSillyRewards-linux-x64.tar.gz`).
 3. **Connect Twitch:**
    - Open **Settings & Updates**, paste your **Client ID** (and optional **Client Secret**), and click **Save & Connect Twitch**.
 4. **Sync or Create Rewards:**
@@ -72,13 +73,25 @@ A local-first Windows desktop app (**C# / .NET 9 WPF**) for Twitch Channel Point
 
 ## Building from Source
 
-Requires **.NET 9 SDK** on Windows:
+Requires **.NET 9 SDK**:
 
+### Windows
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build.ps1
 ```
-
 This runs the unit tests and outputs the standalone executable to `dist\TwitchSillyRewards.exe`.
+
+### Linux (`linux-x64`)
+```bash
+chmod +x build.sh Launch-TwitchSillyRewards.sh
+./build.sh
+```
+This runs the unit tests and outputs the standalone binary to `dist/linux/TwitchSillyRewards`.
+
+**Optional Linux System Utilities (for OS-level effects):**
+- **Input & Window Effects (X11):** `xinput` (mouse inversion/sensitivity), `xmodmap` (disable/swap keys), `xdotool` (random inputs, Alt+Tab, minimize, cursor tug, Super key)
+- **Display Effects (X11):** `xrandr` (rotate screen 180°), `xcalib` (invert colors)
+- **Audio & TTS:** `ffmpeg` (`ffplay`) or `mpv` or `pw-play`/`paplay` (sound alerts & flashbang), `espeak-ng` or `espeak` or `spd-say` (TTS), `wpctl` or `pactl` or `amixer` (mute system audio)
 
 ---
 

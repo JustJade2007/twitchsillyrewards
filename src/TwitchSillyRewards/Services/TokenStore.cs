@@ -1,5 +1,4 @@
 using System.IO;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
@@ -15,14 +14,15 @@ public sealed class StoredTokens
 
 public sealed class TokenStore
 {
+    private readonly string _baseDirectory;
     private readonly string _tokenPath;
     private readonly object _lock = new();
 
     public TokenStore(string? baseDirectory = null)
     {
-        var dir = baseDirectory ?? AppDataPaths.GetDefaultDirectory();
-        Directory.CreateDirectory(dir);
-        _tokenPath = Path.Combine(dir, "tokens.json");
+        _baseDirectory = baseDirectory ?? AppDataPaths.GetDefaultDirectory();
+        Directory.CreateDirectory(_baseDirectory);
+        _tokenPath = Path.Combine(_baseDirectory, "tokens.json");
         if (baseDirectory == null)
         {
             AppDataPaths.MigrateLegacyFileIfNeeded("tokens.json", _tokenPath);
@@ -41,7 +41,7 @@ public sealed class TokenStore
             try
             {
                 var protectedBytes = File.ReadAllBytes(_tokenPath);
-                var rawBytes = ProtectedData.Unprotect(protectedBytes, null, DataProtectionScope.CurrentUser);
+                var rawBytes = SecretProtector.Unprotect(protectedBytes, _baseDirectory);
                 var json = Encoding.UTF8.GetString(rawBytes);
                 return JsonSerializer.Deserialize<StoredTokens>(json);
             }
@@ -58,8 +58,9 @@ public sealed class TokenStore
         {
             var json = JsonSerializer.Serialize(tokens);
             var rawBytes = Encoding.UTF8.GetBytes(json);
-            var protectedBytes = ProtectedData.Protect(rawBytes, null, DataProtectionScope.CurrentUser);
+            var protectedBytes = SecretProtector.Protect(rawBytes, _baseDirectory);
             File.WriteAllBytes(_tokenPath, protectedBytes);
+            SecretProtector.RestrictFilePermissions(_tokenPath);
         }
     }
 

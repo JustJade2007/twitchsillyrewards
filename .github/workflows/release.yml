@@ -10,6 +10,8 @@ on:
       - 'src/**'
       - 'TwitchSillyRewards.sln'
       - 'build.ps1'
+      - 'build.sh'
+      - 'Launch-TwitchSillyRewards.sh'
       - 'jade-project.json'
   pull_request:
     types:
@@ -22,6 +24,8 @@ on:
       - 'src/**'
       - 'TwitchSillyRewards.sln'
       - 'build.ps1'
+      - 'build.sh'
+      - 'Launch-TwitchSillyRewards.sh'
       - 'jade-project.json'
   workflow_dispatch:
 
@@ -29,15 +33,13 @@ permissions:
   contents: write
 
 jobs:
-  release:
+  prepare:
     if: github.event_name != 'pull_request' || github.event.pull_request.merged == true
-    runs-on: windows-latest
-
-    env:
-      APP_ID: "twitch-silly-rewards"
-      EXE_PATH: "dist/TwitchSillyRewards.exe"
-      PROJECT_CONFIG: "jade-project.json"
-      JADE_ADMIN_REPO: "JustJade2007/Jade-s-Launcher"
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.changelog.outputs.version }}
+      tag: ${{ steps.changelog.outputs.tag }}
+      exists: ${{ steps.changelog.outputs.exists }}
 
     steps:
       - name: Checkout repository
@@ -92,20 +94,39 @@ jobs:
           Set-Content -Path ".release-notes.md" -Value $notes -Encoding utf8
           Write-Host "Parsed version: $version (tag: $tag, already exists: $exists, sections included: $($collected.Count))"
 
-      - name: Setup .NET 9
+      - name: Upload release notes artifact
         if: steps.changelog.outputs.exists == 'False'
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-notes
+          path: .release-notes.md
+
+  build-windows:
+    needs: prepare
+    if: needs.prepare.outputs.exists == 'False'
+    runs-on: windows-latest
+
+    env:
+      APP_ID: "twitch-silly-rewards"
+      EXE_PATH: "dist/TwitchSillyRewards.exe"
+      PROJECT_CONFIG: "jade-project.json"
+      JADE_ADMIN_REPO: "JustJade2007/Jade-s-Launcher"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 9
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '9.0.x'
 
-      - name: Run tests and build executable
-        if: steps.changelog.outputs.exists == 'False'
+      - name: Run tests and build Windows executable
         shell: pwsh
         run: |
-          powershell -ExecutionPolicy Bypass -File .\build.ps1 -Version "${{ steps.changelog.outputs.version }}"
+          powershell -ExecutionPolicy Bypass -File .\build.ps1 -Version "${{ needs.prepare.outputs.version }}"
 
       - name: Sign release manifest with Just Jade Launcher (when secret is configured)
-        if: steps.changelog.outputs.exists == 'False'
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -121,7 +142,7 @@ jobs:
             "--exe", $env:EXE_PATH,
             "--app-id", $env:APP_ID,
             "--repo", "${{ github.repository }}",
-            "--version", "${{ steps.changelog.outputs.tag }}",
+            "--version", "${{ needs.prepare.outputs.tag }}",
             "--channel", "stable",
             "--key", $env:JADE_SIGNING_PRIVATE_KEY,
             "--out", ".jade-release"
@@ -131,14 +152,60 @@ jobs:
           }
           & .\.jade-tools\JadeAdmin.exe @signArgs
 
-      - name: Publish GitHub Release
-        if: steps.changelog.outputs.exists == 'False'
-        uses: softprops/action-gh-release@v2
+      - name: Upload Windows release artifacts
+        uses: actions/upload-artifact@v4
         with:
-          tag_name: ${{ steps.changelog.outputs.tag }}
-          name: "Twitch Silly Rewards ${{ steps.changelog.outputs.tag }}"
-          body_path: .release-notes.md
-          fail_on_unmatched_files: false
-          files: |
+          name: windows-release
+          path: |
             dist/TwitchSillyRewards.exe
             .jade-release/*
+
+  build-linux:
+    needs: prepare
+    if: needs.prepare.outputs.exists == 'False'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 9
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Run tests and build Linux executable
+        run: |
+          chmod +x build.sh Launch-TwitchSillyRewards.sh
+          bash ./build.sh --version "${{ needs.prepare.outputs.version }}"
+          cp Launch-TwitchSillyRewards.sh dist/linux/Launch-TwitchSillyRewards.sh
+          tar -C dist/linux -czf dist/TwitchSillyRewards-linux-x64.tar.gz TwitchSillyRewards Launch-TwitchSillyRewards.sh
+
+      - name: Upload Linux release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-release
+          path: dist/TwitchSillyRewards-linux-x64.tar.gz
+
+  publish:
+    needs: [prepare, build-windows, build-linux]
+    if: needs.prepare.outputs.exists == 'False'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-artifacts
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.prepare.outputs.tag }}
+          name: "Twitch Silly Rewards ${{ needs.prepare.outputs.tag }}"
+          body_path: release-artifacts/release-notes/.release-notes.md
+          fail_on_unmatched_files: false
+          files: |
+            release-artifacts/windows-release/TwitchSillyRewards.exe
+            release-artifacts/windows-release/.jade-release/*
+            release-artifacts/linux-release/TwitchSillyRewards-linux-x64.tar.gz

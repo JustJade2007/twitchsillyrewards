@@ -1,100 +1,79 @@
-<Window x:Class="TwitchSillyRewards.Views.MainWindow"
-        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="TwitchSillyRewards.Views.MainWindow"
         Title="Twitch Silly Rewards"
-        Icon="pack://application:,,,/Assets/logo.png"
+        Icon="avares://TwitchSillyRewards/Assets/logo.png"
         Width="1220" Height="780"
         MinWidth="980" MinHeight="640"
         Background="{StaticResource BgCanvasBrush}"
         WindowStartupLocation="CenterScreen">
-    <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="64" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
-
+    <Grid RowDefinitions="64,*">
         <!-- Persistent Top Bar -->
         <Border Grid.Row="0" Background="{StaticResource BgCardBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,0,0,1" Padding="18,0">
             <DockPanel LastChildFill="False">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" DockPanel.Dock="Left">
-                    <Image Source="pack://application:,,,/Assets/logo.png" Width="30" Height="30" Margin="0,0,10,0" RenderOptions.BitmapScalingMode="HighQuality" />
+                    <Image Source="avares://TwitchSillyRewards/Assets/logo.png" Width="30" Height="30" Margin="0,0,10,0" />
                     <TextBlock Text="Twitch Silly Rewards" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" />
                     <Border Background="{StaticResource BgElevatedBrush}" CornerRadius="12" Padding="10,4" Margin="14,0,0,0" VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal">
                             <Ellipse x:Name="StatusDot" Width="8" Height="8" Fill="{StaticResource AccentAmberBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
-                            <TextBlock x:Name="ConnectionStatusText" Text="Not Connected" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                            <TextBlock x:Name="ConnectionStatusText" Text="Not Connected" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
 
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" DockPanel.Dock="Right">
-                    <CheckBox x:Name="MasterEnableCheck" Content="Master Enabled" Foreground="{StaticResource TextPrimaryBrush}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,16,0" Checked="MasterEnableCheck_Changed" Unchecked="MasterEnableCheck_Changed" />
-                    <Button x:Name="PauseQueueBtn" Content="Pause Queue" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,10,0" Click="PauseQueueBtn_Click" />
-                    <Button Content="EMERGENCY STOP (Ctrl+Shift+Bksp)" Style="{StaticResource DangerButtonStyle}" Click="EmergencyStopBtn_Click" />
+                    <CheckBox x:Name="MasterEnableCheck" Content="Master Enabled" Foreground="{StaticResource TextPrimaryBrush}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,16,0" IsCheckedChanged="MasterEnableCheck_Changed" />
+                    <Button x:Name="PauseQueueBtn" Content="Pause Queue" Classes="secondary" Margin="0,0,10,0" Click="PauseQueueBtn_Click" />
+                    <Button Content="EMERGENCY STOP (Ctrl+Shift+Bksp)" Classes="danger" Click="EmergencyStopBtn_Click" />
                 </StackPanel>
             </DockPanel>
         </Border>
 
         <!-- Main Body -->
-        <Grid Grid.Row="1">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="220" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-
+        <Grid Grid.Row="1" ColumnDefinitions="220,*">
             <!-- Sidebar -->
             <Border Grid.Column="0" Background="{StaticResource BgCardBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,0,1,0" Padding="12">
                 <StackPanel>
-                    <Button x:Name="NavDashboardBtn" Content="Dashboard &amp; Queue" Style="{StaticResource PrimaryButtonStyle}" HorizontalContentAlignment="Left" Margin="0,0,0,6" Click="NavBtn_Click" Tag="Dashboard" />
-                    <Button x:Name="NavEffectsBtn" Content="Effects &amp; Rewards" Style="{StaticResource SecondaryButtonStyle}" HorizontalContentAlignment="Left" Margin="0,0,0,6" Click="NavBtn_Click" Tag="Effects" />
-                    <Button x:Name="NavSoundsBtn" Content="Sounds &amp; Overlay" Style="{StaticResource SecondaryButtonStyle}" HorizontalContentAlignment="Left" Margin="0,0,0,6" Click="NavBtn_Click" Tag="Sounds" />
-                    <Button x:Name="NavLogBtn" Content="Activity Log" Style="{StaticResource SecondaryButtonStyle}" HorizontalContentAlignment="Left" Margin="0,0,0,6" Click="NavBtn_Click" Tag="Log" />
-                    <Button x:Name="NavSettingsBtn" Content="Settings &amp; Updates" Style="{StaticResource SecondaryButtonStyle}" HorizontalContentAlignment="Left" Margin="0,0,0,6" Click="NavBtn_Click" Tag="Settings" />
+                    <Button x:Name="NavDashboardBtn" Content="Dashboard &amp; Queue" Classes="primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,0,0,6" Click="NavBtn_Click" Tag="Dashboard" />
+                    <Button x:Name="NavEffectsBtn" Content="Effects &amp; Rewards" Classes="secondary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,0,0,6" Click="NavBtn_Click" Tag="Effects" />
+                    <Button x:Name="NavSoundsBtn" Content="Sounds &amp; Overlay" Classes="secondary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,0,0,6" Click="NavBtn_Click" Tag="Sounds" />
+                    <Button x:Name="NavLogBtn" Content="Activity Log" Classes="secondary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,0,0,6" Click="NavBtn_Click" Tag="Log" />
+                    <Button x:Name="NavSettingsBtn" Content="Settings &amp; Updates" Classes="secondary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,0,0,6" Click="NavBtn_Click" Tag="Settings" />
                 </StackPanel>
             </Border>
 
             <!-- Content Views -->
             <Grid Grid.Column="1" Margin="20">
                 <!-- 1. Dashboard & Queue -->
-                <Grid x:Name="DashboardView" Visibility="Visible">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
-
+                <Grid x:Name="DashboardView" IsVisible="True" RowDefinitions="Auto,Auto,*">
                     <Border Grid.Row="0" CornerRadius="10" Height="110" Margin="0,0,0,14" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" ClipToBounds="True">
-                        <Image Source="pack://application:,,,/Assets/banner.png" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
+                        <Image Source="avares://TwitchSillyRewards/Assets/banner.png" Stretch="UniformToFill" />
                     </Border>
 
                     <UniformGrid Grid.Row="1" Columns="3" Margin="0,0,0,16">
-                        <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,8,0">
+                        <Border Classes="card" Margin="0,0,8,0">
                             <StackPanel>
                                 <TextBlock Text="Active Effects" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" />
                                 <TextBlock x:Name="StatActiveCount" Text="0" FontSize="26" FontWeight="Bold" Margin="0,4,0,0" />
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource CardBorderStyle}" Margin="4,0">
+                        <Border Classes="card" Margin="4,0">
                             <StackPanel>
                                 <TextBlock Text="Queued Redemptions" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" />
                                 <TextBlock x:Name="StatQueuedCount" Text="0" FontSize="26" FontWeight="Bold" Margin="0,4,0,0" />
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource CardBorderStyle}" Margin="8,0,0,0">
+                        <Border Classes="card" Margin="8,0,0,0">
                             <StackPanel>
                                 <TextBlock Text="Linked Rewards" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" />
-                                <TextBlock x:Name="StatLinkedCount" Text="0 / 12" FontSize="26" FontWeight="Bold" Margin="0,4,0,0" />
+                                <TextBlock x:Name="StatLinkedCount" Text="0 / 18" FontSize="26" FontWeight="Bold" Margin="0,4,0,0" />
                             </StackPanel>
                         </Border>
                     </UniformGrid>
 
-                    <Grid Grid.Row="2">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-
-                        <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}" Margin="0,0,8,0">
+                    <Grid Grid.Row="2" ColumnDefinitions="*,*">
+                        <Border Grid.Column="0" Classes="card" Margin="0,0,8,0">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Top" Text="Currently Running" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,12" />
                                 <ListBox x:Name="ActiveEffectsList" Background="Transparent" BorderThickness="0">
@@ -102,7 +81,7 @@
                                         <DataTemplate>
                                             <Border Background="{StaticResource BgElevatedBrush}" CornerRadius="8" Padding="12" Margin="0,0,0,8">
                                                 <DockPanel>
-                                                    <Button DockPanel.Dock="Right" Content="Stop" Style="{StaticResource DangerButtonStyle}" Padding="10,4" Tag="{Binding QueueId}" Click="CancelQueueItem_Click" />
+                                                    <Button DockPanel.Dock="Right" Content="Stop" Classes="danger" Padding="10,4" Tag="{Binding QueueId}" Click="CancelQueueItem_Click" />
                                                     <StackPanel Margin="0,0,12,0">
                                                         <TextBlock Text="{Binding Effect.DisplayName}" FontWeight="Bold" FontSize="14" />
                                                         <TextBlock FontSize="12" Foreground="{StaticResource TextSecondaryBrush}">
@@ -118,7 +97,7 @@
                             </DockPanel>
                         </Border>
 
-                        <Border Grid.Column="1" Style="{StaticResource CardBorderStyle}" Margin="8,0,0,0">
+                        <Border Grid.Column="1" Classes="card" Margin="8,0,0,0">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Top" Text="Upcoming Queue" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,12" />
                                 <ListBox x:Name="PendingEffectsList" Background="Transparent" BorderThickness="0">
@@ -126,7 +105,7 @@
                                         <DataTemplate>
                                             <Border Background="{StaticResource BgElevatedBrush}" CornerRadius="8" Padding="12" Margin="0,0,0,8">
                                                 <DockPanel>
-                                                    <Button DockPanel.Dock="Right" Content="Cancel" Style="{StaticResource SecondaryButtonStyle}" Padding="10,4" Tag="{Binding QueueId}" Click="CancelQueueItem_Click" />
+                                                    <Button DockPanel.Dock="Right" Content="Cancel" Classes="secondary" Padding="10,4" Tag="{Binding QueueId}" Click="CancelQueueItem_Click" />
                                                     <StackPanel Margin="0,0,12,0">
                                                         <TextBlock Text="{Binding Effect.DisplayName}" FontWeight="Bold" FontSize="14" />
                                                         <TextBlock FontSize="12" Foreground="{StaticResource TextSecondaryBrush}">
@@ -145,27 +124,17 @@
                 </Grid>
 
                 <!-- 2. Effects & Rewards -->
-                <Grid x:Name="EffectsView" Visibility="Collapsed">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
-
+                <Grid x:Name="EffectsView" IsVisible="False" RowDefinitions="Auto,*">
                     <DockPanel Grid.Row="0" Margin="0,0,0,14" LastChildFill="True">
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                            <Button Content="Sync Rewards" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="SyncRewardsBtn_Click" />
-                            <Button Content="Create Missing" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0" Click="CreateAllMissingBtn_Click" />
-                            <Button Content="Remove All from Twitch" Style="{StaticResource DangerButtonStyle}" Click="RemoveAllRewardsBtn_Click" />
+                            <Button Content="Sync Rewards" Classes="secondary" Margin="0,0,8,0" Click="SyncRewardsBtn_Click" />
+                            <Button Content="Create Missing" Classes="primary" Margin="0,0,8,0" Click="CreateAllMissingBtn_Click" />
+                            <Button Content="Remove All from Twitch" Classes="danger" Click="RemoveAllRewardsBtn_Click" />
                         </StackPanel>
                         <TextBlock Text="Effects &amp; Twitch Rewards" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" />
                     </DockPanel>
 
-                    <Grid Grid.Row="1">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="360" />
-                        </Grid.ColumnDefinitions>
-
+                    <Grid Grid.Row="1" ColumnDefinitions="*,360">
                         <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" Margin="0,0,12,0">
                             <ItemsControl x:Name="EffectsItemsControl">
                                 <ItemsControl.ItemsPanel>
@@ -175,19 +144,19 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Style="{StaticResource CardBorderStyle}" Width="290" Margin="0,0,12,12">
+                                        <Border Classes="card" Width="290" Margin="0,0,12,12">
                                             <StackPanel>
                                                 <DockPanel>
-                                                    <CheckBox DockPanel.Dock="Right" IsChecked="{Binding Enabled}" Checked="EffectToggle_Changed" Unchecked="EffectToggle_Changed" />
-                                                    <TextBlock Text="{Binding DisplayName}" FontWeight="Bold" FontSize="14" TextTrimming="CharacterEllipsis" />
+                                                    <CheckBox DockPanel.Dock="Right" IsChecked="{Binding Enabled}" IsCheckedChanged="EffectToggle_Changed" />
+                                                    <TextBlock Text="{Binding DisplayName}" FontWeight="Bold" FontSize="14" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                                                 </DockPanel>
                                                 <TextBlock Text="{Binding Description}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,8" />
                                                 <TextBlock Text="{Binding LinkedRewardTitle, TargetNullValue='Not linked to Twitch reward'}" FontSize="11" Foreground="{StaticResource AccentPurpleBrush}" Margin="0,0,0,10" />
                                                 <StackPanel Orientation="Horizontal">
-                                                    <Button Content="Configure" Style="{StaticResource SecondaryButtonStyle}" Padding="10,4" Margin="0,0,6,0" Tag="{Binding Id}" Click="SelectEffectBtn_Click" />
-                                                    <Button Content="Test" Style="{StaticResource PrimaryButtonStyle}" Padding="10,4" Margin="0,0,6,0" Tag="{Binding Id}" Click="TestEffectBtn_Click" />
-                                                    <Button Content="Create" Style="{StaticResource SecondaryButtonStyle}" Padding="10,4" Margin="0,0,6,0" Tag="{Binding Id}" Click="CreateSingleRewardBtn_Click" />
-                                                    <Button Content="Remove" Style="{StaticResource DangerButtonStyle}" Padding="10,4" Tag="{Binding Id}" Click="RemoveSingleRewardBtn_Click" />
+                                                    <Button Content="Configure" Classes="secondary" Padding="10,4" Margin="0,0,6,0" Tag="{Binding Id}" Click="SelectEffectBtn_Click" />
+                                                    <Button Content="Test" Classes="primary" Padding="10,4" Margin="0,0,6,0" Tag="{Binding Id}" Click="TestEffectBtn_Click" />
+                                                    <Button Content="Create" Classes="secondary" Padding="10,4" Margin="0,0,6,0" Tag="{Binding Id}" Click="CreateSingleRewardBtn_Click" />
+                                                    <Button Content="Remove" Classes="danger" Padding="10,4" Tag="{Binding Id}" Click="RemoveSingleRewardBtn_Click" />
                                                 </StackPanel>
                                             </StackPanel>
                                         </Border>
@@ -197,7 +166,7 @@
                         </ScrollViewer>
 
                         <!-- Effect Config Panel -->
-                        <Border Grid.Column="1" Style="{StaticResource CardBorderStyle}">
+                        <Border Grid.Column="1" Classes="card">
                             <ScrollViewer VerticalScrollBarVisibility="Auto">
                                 <StackPanel x:Name="EffectConfigPanel">
                                     <TextBlock x:Name="CfgEffectTitle" Text="Select an Effect" FontSize="16" FontWeight="Bold" Margin="0,0,0,10" />
@@ -205,11 +174,7 @@
                                     <TextBlock Text="Reward Title / Name" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
                                     <TextBox x:Name="CfgDisplayNameBox" Margin="0,4,0,10" />
 
-                                    <Grid Margin="0,0,0,10">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
+                                    <Grid Margin="0,0,0,10" ColumnDefinitions="*,*">
                                         <StackPanel Grid.Column="0" Margin="0,0,6,0">
                                             <TextBlock Text="Duration (sec)" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
                                             <TextBox x:Name="CfgDurationBox" Margin="0,4,0,0" />
@@ -245,7 +210,7 @@
                                     <TextBox x:Name="CfgPromptPreviewBox" IsReadOnly="True" TextWrapping="Wrap" Height="64" Margin="0,4,0,4" />
                                     <TextBlock x:Name="CfgPromptLengthText" Text="0 / 200" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,12" />
 
-                                    <Button Content="Save &amp; Sync Description to Twitch" Style="{StaticResource PrimaryButtonStyle}" Click="SaveEffectConfigBtn_Click" />
+                                    <Button Content="Save &amp; Sync Description to Twitch" Classes="primary" HorizontalAlignment="Stretch" Click="SaveEffectConfigBtn_Click" />
                                 </StackPanel>
                             </ScrollViewer>
                         </Border>
@@ -253,19 +218,14 @@
                 </Grid>
 
                 <!-- 3. Sounds & Overlay -->
-                <Grid x:Name="SoundsView" Visibility="Collapsed">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="380" />
-                    </Grid.ColumnDefinitions>
-
-                    <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}" Margin="0,0,12,0">
+                <Grid x:Name="SoundsView" IsVisible="False" ColumnDefinitions="*,380">
+                    <Border Grid.Column="0" Classes="card" Margin="0,0,12,0">
                         <DockPanel>
                             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
                                 <TextBlock Text="Sound Library" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" />
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                    <Button Content="Add Sound (.wav/.mp3)" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0" Click="AddSoundBtn_Click" />
-                                    <Button Content="Sync List to Twitch" Style="{StaticResource SecondaryButtonStyle}" Click="SyncSoundListBtn_Click" />
+                                    <Button Content="Add Sound (.wav/.mp3)" Classes="primary" Margin="0,0,8,0" Click="AddSoundBtn_Click" />
+                                    <Button Content="Sync List to Twitch" Classes="secondary" Click="SyncSoundListBtn_Click" />
                                 </StackPanel>
                             </DockPanel>
 
@@ -275,8 +235,8 @@
                                         <Border Background="{StaticResource BgElevatedBrush}" CornerRadius="8" Padding="10" Margin="0,0,0,8">
                                             <DockPanel>
                                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                                    <Button Content="Play" Style="{StaticResource SecondaryButtonStyle}" Padding="10,4" Margin="0,0,6,0" Tag="{Binding Name}" Click="TestSoundBtn_Click" />
-                                                    <Button Content="Remove" Style="{StaticResource DangerButtonStyle}" Padding="10,4" Tag="{Binding Name}" Click="RemoveSoundBtn_Click" />
+                                                    <Button Content="Play" Classes="secondary" Padding="10,4" Margin="0,0,6,0" Tag="{Binding Name}" Click="TestSoundBtn_Click" />
+                                                    <Button Content="Remove" Classes="danger" Padding="10,4" Tag="{Binding Name}" Click="RemoveSoundBtn_Click" />
                                                 </StackPanel>
                                                 <StackPanel>
                                                     <TextBlock Text="{Binding Name}" FontWeight="Bold" FontSize="14" />
@@ -290,11 +250,11 @@
                         </DockPanel>
                     </Border>
 
-                    <Border Grid.Column="1" Style="{StaticResource CardBorderStyle}">
+                    <Border Grid.Column="1" Classes="card">
                         <StackPanel>
                             <TextBlock Text="HUD &amp; OBS Overlay" FontSize="16" FontWeight="Bold" Margin="0,0,0,12" />
 
-                            <CheckBox x:Name="NativeHudEnabledCheck" Content="Enable Native Windows HUD" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,8" />
+                            <CheckBox x:Name="NativeHudEnabledCheck" Content="Enable Native Desktop HUD" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,8" />
                             <CheckBox x:Name="ChimeEnabledCheck" Content="Play notification chime when effect starts" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,12" />
 
                             <TextBlock Text="HUD Screen Corner" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
@@ -302,21 +262,21 @@
 
                             <TextBlock Text="OBS Browser Source URL" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
                             <DockPanel Margin="0,4,0,14">
-                                <Button DockPanel.Dock="Right" Content="Copy" Style="{StaticResource SecondaryButtonStyle}" Margin="6,0,0,0" Click="CopyObsUrlBtn_Click" />
+                                <Button DockPanel.Dock="Right" Content="Copy" Classes="secondary" Margin="6,0,0,0" Click="CopyObsUrlBtn_Click" />
                                 <TextBox x:Name="ObsUrlBox" IsReadOnly="True" />
                             </DockPanel>
 
-                            <Button Content="Save Overlay Settings" Style="{StaticResource PrimaryButtonStyle}" Click="SaveOverlaySettingsBtn_Click" />
+                            <Button Content="Save Overlay Settings" Classes="primary" HorizontalAlignment="Stretch" Click="SaveOverlaySettingsBtn_Click" />
                         </StackPanel>
                     </Border>
                 </Grid>
 
                 <!-- 4. Activity Log -->
-                <Border x:Name="LogView" Visibility="Collapsed" Style="{StaticResource CardBorderStyle}">
+                <Border x:Name="LogView" IsVisible="False" Classes="card">
                     <DockPanel>
                         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
                             <TextBlock Text="Activity Log" FontSize="16" FontWeight="Bold" />
-                            <Button DockPanel.Dock="Right" Content="Clear" Style="{StaticResource SecondaryButtonStyle}" Click="ClearLogBtn_Click" />
+                            <Button DockPanel.Dock="Right" Content="Clear" Classes="secondary" Click="ClearLogBtn_Click" />
                         </DockPanel>
                         <ListBox x:Name="ActivityLogList" Background="Transparent" BorderThickness="0">
                             <ListBox.ItemTemplate>
@@ -337,22 +297,22 @@
                 </Border>
 
                 <!-- 5. Settings & Updates -->
-                <ScrollViewer x:Name="SettingsView" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                <ScrollViewer x:Name="SettingsView" IsVisible="False" VerticalScrollBarVisibility="Auto">
                     <StackPanel MaxWidth="760" HorizontalAlignment="Left">
-                        <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,14">
+                        <Border Classes="card" Margin="0,0,0,14">
                             <StackPanel>
                                 <TextBlock Text="Twitch Developer Credentials (Local)" FontSize="16" FontWeight="Bold" Margin="0,0,0,10" />
 
                                 <Border Background="{StaticResource BgCanvasBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,12">
                                     <StackPanel>
                                         <TextBlock Text="How to get your Twitch Client ID:" FontWeight="SemiBold" FontSize="13" Margin="0,0,0,6" />
-                                        <TextBlock FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,4">
-                                            1. Open the Twitch Developer Console:
-                                            <Hyperlink Click="OpenTwitchDevConsole_Click" Foreground="{StaticResource AccentPurpleBrush}">https://dev.twitch.tv/console/apps</Hyperlink>
-                                        </TextBlock>
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                            <TextBlock Text="1. Open the Twitch Developer Console: " FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                                            <Button Content="https://dev.twitch.tv/console/apps" Classes="link" FontSize="12" Click="OpenTwitchDevConsole_Click" />
+                                        </StackPanel>
                                         <TextBlock Text="2. Click 'Register Your Application', enter any name (e.g. Twitch Silly Rewards), and set Category to 'Application Integration'." FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
                                         <DockPanel Margin="0,0,0,4">
-                                            <Button DockPanel.Dock="Right" Content="Copy Redirect URL" Style="{StaticResource SecondaryButtonStyle}" Padding="8,3" FontSize="11" Click="CopyRedirectUrlBtn_Click" />
+                                            <Button DockPanel.Dock="Right" Content="Copy Redirect URL" Classes="secondary" Padding="8,3" FontSize="11" Click="CopyRedirectUrlBtn_Click" />
                                             <TextBlock Text="3. Set OAuth Redirect URL to: http://localhost:8765/callback" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" TextWrapping="Wrap" />
                                         </DockPanel>
                                         <TextBlock Text="4. Click Create -> Manage, copy your Client ID (and optionally click New Secret for auto-refresh), and paste them below." FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
@@ -363,16 +323,16 @@
                                 <TextBox x:Name="ClientIdBox" Margin="0,4,0,10" />
 
                                 <TextBlock Text="Client Secret (optional for PKCE, recommended for token refresh)" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
-                                <PasswordBox x:Name="ClientSecretBox" Margin="0,4,0,12" />
+                                <TextBox x:Name="ClientSecretBox" PasswordChar="•" Margin="0,4,0,12" />
 
                                 <StackPanel Orientation="Horizontal">
-                                    <Button Content="Save &amp; Connect Twitch" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0" Click="ConnectTwitchBtn_Click" />
-                                    <Button Content="Disconnect" Style="{StaticResource SecondaryButtonStyle}" Click="DisconnectTwitchBtn_Click" />
+                                    <Button Content="Save &amp; Connect Twitch" Classes="primary" Margin="0,0,8,0" Click="ConnectTwitchBtn_Click" />
+                                    <Button Content="Disconnect" Classes="secondary" Click="DisconnectTwitchBtn_Click" />
                                 </StackPanel>
                             </StackPanel>
                         </Border>
 
-                        <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,14">
+                        <Border Classes="card" Margin="0,0,0,14">
                             <StackPanel>
                                 <TextBlock Text="Safety, Censor &amp; Offline Behavior" FontSize="16" FontWeight="Bold" Margin="0,0,0,10" />
                                 <CheckBox x:Name="PauseOnCloseCheck" Content="Auto-pause app-managed Twitch rewards when closing app" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,6" />
@@ -388,19 +348,19 @@
                                 <TextBlock Text="Custom Blocked Words (comma-separated, censored to ###)" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
                                 <TextBox x:Name="CustomBlockedWordsBox" Margin="0,4,0,12" />
 
-                                <Button Content="Save Settings" Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Left" Click="SaveGeneralSettingsBtn_Click" />
+                                <Button Content="Save Settings" Classes="primary" HorizontalAlignment="Left" Click="SaveGeneralSettingsBtn_Click" />
                             </StackPanel>
                         </Border>
 
-                        <Border Style="{StaticResource CardBorderStyle}">
+                        <Border Classes="card">
                             <StackPanel>
                                 <TextBlock Text="Updates (Just Jade Launcher)" FontSize="16" FontWeight="Bold" Margin="0,0,0,6" />
                                 <TextBlock x:Name="UpdateStatusText" Text="Checking version..." FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,12" />
                                 <StackPanel Orientation="Horizontal">
-                                    <Button Content="Check for Updates" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0" Click="CheckUpdatesBtn_Click" />
-                                    <Button Content="Apply Update" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="ApplyUpdateBtn_Click" />
-                                    <Button Content="View Changelog" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="ViewChangelogBtn_Click" />
-                                    <Button Content="Report Issue" Style="{StaticResource SecondaryButtonStyle}" Click="ReportIssueBtn_Click" />
+                                    <Button Content="Check for Updates" Classes="primary" Margin="0,0,8,0" Click="CheckUpdatesBtn_Click" />
+                                    <Button Content="Apply Update" Classes="secondary" Margin="0,0,8,0" Click="ApplyUpdateBtn_Click" />
+                                    <Button Content="View Changelog" Classes="secondary" Margin="0,0,8,0" Click="ViewChangelogBtn_Click" />
+                                    <Button Content="Report Issue" Classes="secondary" Click="ReportIssueBtn_Click" />
                                 </StackPanel>
                             </StackPanel>
                         </Border>

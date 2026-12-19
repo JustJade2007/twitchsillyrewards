@@ -1,7 +1,6 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
-using System.Windows;
 using TwitchSillyRewards.Services.Twitch;
 
 namespace TwitchSillyRewards.Services;
@@ -102,7 +101,7 @@ public sealed class OverlayHttpServer : IDisposable
             if (path.Equals("/overlay/state", StringComparison.OrdinalIgnoreCase))
             {
                 object snapshot = new { active = Array.Empty<object>(), queueCount = 0 };
-                await Application.Current.Dispatcher.InvokeAsync(() =>
+                await UiThread.InvokeAsync(() =>
                 {
                     snapshot = new
                     {

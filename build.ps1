@@ -9,7 +9,7 @@ Write-Host "=== Twitch Silly Rewards Build ===" -ForegroundColor Magenta
 
 if (-not $SkipTests) {
     Write-Host "Running unit tests..." -ForegroundColor Cyan
-    dotnet test tests\TwitchSillyRewards.Tests\TwitchSillyRewards.Tests.csproj -c Release
+    dotnet test tests\TwitchSillyRewards.Tests\TwitchSillyRewards.Tests.csproj -f net9.0-windows -c Release
     if ($LASTEXITCODE -ne 0) {
         throw "Unit tests failed."
     }
@@ -18,6 +18,7 @@ if (-not $SkipTests) {
 $publishArgs = @(
     "publish",
     "src\TwitchSillyRewards\TwitchSillyRewards.csproj",
+    "-f", "net9.0-windows",
     "-c", "Release",
     "-r", "win-x64",
     "--self-contained", "true",

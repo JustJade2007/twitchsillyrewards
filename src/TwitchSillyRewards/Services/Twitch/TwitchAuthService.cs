@@ -4,6 +4,7 @@ using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using TwitchSillyRewards.Platform;
 using TwitchSillyRewards.Models;
 
 namespace TwitchSillyRewards.Services.Twitch;
@@ -100,7 +101,7 @@ public sealed class TwitchAuthService
 
         try
         {
-            Process.Start(new ProcessStartInfo(authUrl) { UseShellExecute = true });
+            PlatformHelper.OpenUrl(authUrl);
 
             using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
             timeoutCts.CancelAfter(TimeSpan.FromMinutes(3));

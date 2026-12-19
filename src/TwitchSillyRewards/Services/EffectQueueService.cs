@@ -1,9 +1,8 @@
 using System.Collections.ObjectModel;
-using System.Media;
-using System.Windows;
 using TwitchSillyRewards.Effects;
 using TwitchSillyRewards.Models;
 using TwitchSillyRewards.Native;
+using TwitchSillyRewards.Platform;
 using TwitchSillyRewards.Services.Twitch;
 
 namespace TwitchSillyRewards.Services;
@@ -13,7 +12,7 @@ public sealed class EffectQueueService : IDisposable
     private readonly ConfigService _configService;
     private readonly TwitchApiService _apiService;
     private readonly SlurCensorService _censor;
-    private readonly GlobalInputHookManager _hookManager;
+    private readonly IInputHookManager _hookManager;
     private readonly EffectRegistry _registry = new();
     private readonly SemaphoreSlim _dispatchSignal = new(0);
     private readonly object _stateLock = new();
@@ -31,7 +30,7 @@ public sealed class EffectQueueService : IDisposable
         ConfigService configService,
         TwitchApiService apiService,
         SlurCensorService censor,
-        GlobalInputHookManager hookManager)
+        IInputHookManager hookManager)
     {
         _configService = configService;
         _apiService = apiService;
@@ -55,7 +54,7 @@ public sealed class EffectQueueService : IDisposable
             Message = message
         };
 
-        Application.Current.Dispatcher.InvokeAsync(() =>
+        UiThread.InvokeAsync(() =>
         {
             ActivityLog.Insert(0, entry);
             while (ActivityLog.Count > 250)
@@ -103,7 +102,7 @@ public sealed class EffectQueueService : IDisposable
             Outcome = RedemptionOutcome.Queued
         };
 
-        await Application.Current.Dispatcher.InvokeAsync(() =>
+        await UiThread.InvokeAsync(() =>
         {
             PendingItems.Add(item);
         });
@@ -145,7 +144,7 @@ public sealed class EffectQueueService : IDisposable
             Outcome = RedemptionOutcome.Queued
         };
 
-        Application.Current.Dispatcher.Invoke(() => PendingItems.Add(item));
+        UiThread.Invoke(() => PendingItems.Add(item));
         Log("Test", effect.DisplayName, args.ViewerName, parseResult.Value.CensoredComment, $"Queued test for {effect.DisplayName}");
         _dispatchSignal.Release();
         StateChanged?.Invoke();
@@ -155,7 +154,7 @@ public sealed class EffectQueueService : IDisposable
     public void CancelQueuedOrActive(Guid queueId)
     {
         QueuedEffectItem? target = null;
-        Application.Current.Dispatcher.Invoke(() =>
+        UiThread.Invoke(() =>
         {
             target = ActiveItems.FirstOrDefault(x => x.QueueId == queueId)
                 ?? PendingItems.FirstOrDefault(x => x.QueueId == queueId);
@@ -182,7 +181,7 @@ public sealed class EffectQueueService : IDisposable
     public void EmergencyStopAll()
     {
         List<QueuedEffectItem> toCancel = [];
-        Application.Current.Dispatcher.Invoke(() =>
+        UiThread.Invoke(() =>
         {
             toCancel.AddRange(ActiveItems);
             toCancel.AddRange(PendingItems);
@@ -200,7 +199,7 @@ public sealed class EffectQueueService : IDisposable
         }
 
         _hookManager.ResetAllModifiers();
-        Application.Current.Dispatcher.InvokeAsync(ColorFilterEffect.ResetColorFilter);
+        UiThread.InvokeAsync(ColorFilterEffect.ResetColorFilter);
         RotateScreenEffect.RestoreDisplayOrientation();
 
         Log("Emergency", "ALL EFFECTS", "Streamer", string.Empty, "Emergency Stop triggered! All hooks, filters, and queues reset.");
@@ -273,7 +272,7 @@ public sealed class EffectQueueService : IDisposable
             }
 
             QueuedEffectItem? next = null;
-            await Application.Current.Dispatcher.InvokeAsync(() =>
+            await UiThread.InvokeAsync(() =>
             {
                 if (PendingItems.Count == 0)
                 {
@@ -319,13 +318,13 @@ public sealed class EffectQueueService : IDisposable
         item.StartedAt = DateTimeOffset.UtcNow;
         item.RemainingSeconds = item.DurationSeconds;
 
-        await Application.Current.Dispatcher.InvokeAsync(() => ActiveItems.Add(item));
+        await UiThread.InvokeAsync(() => ActiveItems.Add(item));
         StateChanged?.Invoke();
 
         var cfg = _configService.Current;
         if (cfg.PlayNotificationChime)
         {
-            SystemSounds.Asterisk.Play();
+            PlatformHelper.PlayNotificationChime();
         }
 
         if (!item.Redemption.IsTest && cfg.ChatAnnouncementsEnabled && !string.IsNullOrWhiteSpace(cfg.EffectStartTemplate))
@@ -390,7 +389,7 @@ public sealed class EffectQueueService : IDisposable
         }
         finally
         {
-            await Application.Current.Dispatcher.InvokeAsync(() => ActiveItems.Remove(item));
+            await UiThread.InvokeAsync(() => ActiveItems.Remove(item));
             StateChanged?.Invoke();
             _dispatchSignal.Release();
         }
@@ -404,7 +403,7 @@ public sealed class EffectQueueService : IDisposable
             {
                 await Task.Delay(200, ct);
                 bool hasActive = false;
-                await Application.Current.Dispatcher.InvokeAsync(() =>
+                await UiThread.InvokeAsync(() =>
                 {
                     foreach (var active in ActiveItems)
                     {

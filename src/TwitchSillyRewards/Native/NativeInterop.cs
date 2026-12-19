@@ -1,3 +1,4 @@
+#if WINDOWS
 using System.Runtime.InteropServices;
 
 namespace TwitchSillyRewards.Native;
@@ -359,3 +360,4 @@ public static partial class NativeInterop
         }
     }
 }
+#endif

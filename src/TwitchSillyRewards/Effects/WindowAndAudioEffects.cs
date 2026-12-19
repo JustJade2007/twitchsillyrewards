@@ -1,9 +1,12 @@
 using System.IO;
+#if WINDOWS
 using System.Speech.Synthesis;
 using NAudio.CoreAudioApi;
 using NAudio.Wave;
+#endif
 using TwitchSillyRewards.Models;
 using TwitchSillyRewards.Native;
+using TwitchSillyRewards.Platform;
 
 namespace TwitchSillyRewards.Effects;
 
@@ -20,15 +23,29 @@ public sealed class WindowDisruptEffect : IEffectExecutor
 
             if (context.Item.Parsed.WindowMode == WindowDisruptMode.AltTab)
             {
+#if WINDOWS
                 NativeInterop.SendAltTab();
+#else
+                if (PlatformHelper.IsCommandAvailable("xdotool"))
+                {
+                    await PlatformHelper.RunCommandAsync("xdotool", ["key", "alt+Tab"], context.CancellationToken);
+                }
+#endif
             }
             else
             {
+#if WINDOWS
                 var hwnd = NativeInterop.GetForegroundWindow();
                 if (hwnd != 0)
                 {
                     NativeInterop.ShowWindow(hwnd, NativeInterop.SW_MINIMIZE);
                 }
+#else
+                if (PlatformHelper.IsCommandAvailable("xdotool"))
+                {
+                    await PlatformHelper.RunCommandAsync("xdotool", ["getactivewindow", "windowminimize"], context.CancellationToken);
+                }
+#endif
             }
 
             if (i + 1 < repeats)
@@ -68,6 +85,7 @@ public sealed class AudioEffect : IEffectExecutor
 
     private static async Task ExecuteMuteAsync(int durationSeconds, CancellationToken ct)
     {
+#if WINDOWS
         using var enumerator = new MMDeviceEnumerator();
         using var device = enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
         bool wasMuted = device.AudioEndpointVolume.Mute;
@@ -81,6 +99,9 @@ public sealed class AudioEffect : IEffectExecutor
         {
             device.AudioEndpointVolume.Mute = wasMuted;
         }
+#else
+        await LinuxAudioBackend.MuteSystemAsync(durationSeconds, ct);
+#endif
     }
 
     private static async Task ExecuteTtsAsync(string text, int volumePercent, CancellationToken ct)
@@ -90,6 +111,7 @@ public sealed class AudioEffect : IEffectExecutor
             return;
         }
 
+#if WINDOWS
         await Task.Run(() =>
         {
             using var synth = new SpeechSynthesizer();
@@ -97,6 +119,9 @@ public sealed class AudioEffect : IEffectExecutor
             using var reg = ct.Register(() => synth.SpeakAsyncCancelAll());
             synth.Speak(text);
         }, ct);
+#else
+        await LinuxAudioBackend.SpeakTtsAsync(text, volumePercent, ct);
+#endif
     }
 
     private static async Task ExecuteSoundAsync(SoundClipConfig clip, int defaultVolumePercent, CancellationToken ct)
@@ -106,9 +131,11 @@ public sealed class AudioEffect : IEffectExecutor
             throw new FileNotFoundException($"Sound file not found: {clip.FilePath}");
         }
 
+        int volPercent = Math.Clamp(clip.VolumePercent > 0 ? clip.VolumePercent : defaultVolumePercent, 0, 100);
+
+#if WINDOWS
         using var audioFile = new AudioFileReader(clip.FilePath);
-        float vol = Math.Clamp((clip.VolumePercent > 0 ? clip.VolumePercent : defaultVolumePercent) / 100f, 0f, 1f);
-        audioFile.Volume = vol;
+        audioFile.Volume = volPercent / 100f;
 
         using var outputDevice = new WaveOutEvent();
         var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -124,5 +151,8 @@ public sealed class AudioEffect : IEffectExecutor
         });
 
         await tcs.Task;
+#else
+        await LinuxAudioBackend.PlayAudioFileAsync(clip.FilePath, volPercent, ct);
+#endif
     }
 }

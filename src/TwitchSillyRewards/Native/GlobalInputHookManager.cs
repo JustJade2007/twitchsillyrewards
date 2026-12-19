@@ -1,11 +1,12 @@
+#if WINDOWS
 using System.Diagnostics;
 using System.Runtime.InteropServices;
-using System.Windows;
 using TwitchSillyRewards.Models;
+using TwitchSillyRewards.Services;
 
 namespace TwitchSillyRewards.Native;
 
-public sealed class GlobalInputHookManager : IDisposable
+public sealed class GlobalInputHookManager : IInputHookManager
 {
     private readonly object _lock = new();
     private nint _keyboardHook;
@@ -28,7 +29,7 @@ public sealed class GlobalInputHookManager : IDisposable
 
     public void EnsureHooksInstalled()
     {
-        Application.Current.Dispatcher.Invoke(() =>
+        UiThread.Invoke(() =>
         {
             if (_keyboardHook != 0 && _mouseHook != 0)
             {
@@ -258,3 +259,4 @@ public sealed class GlobalInputHookManager : IDisposable
         }
     }
 }
+#endif

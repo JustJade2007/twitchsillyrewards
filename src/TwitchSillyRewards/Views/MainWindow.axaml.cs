@@ -1,10 +1,12 @@
-using System.Diagnostics;
 using System.IO;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
-using Microsoft.Win32;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Platform.Storage;
 using TwitchSillyRewards.Models;
+using TwitchSillyRewards.Platform;
 using TwitchSillyRewards.Services;
 using TwitchSillyRewards.Services.Twitch;
 
@@ -23,6 +25,7 @@ public partial class MainWindow : Window
     private readonly UpdateService _updateService;
 
     private EffectConfig? _selectedEffect;
+    private bool _isLoadingUi;
 
     public MainWindow(
         ConfigService configService,
@@ -55,49 +58,71 @@ public partial class MainWindow : Window
         HudCornerBox.ItemsSource = Enum.GetValues<HudCorner>();
         QueueModeBox.ItemsSource = Enum.GetValues<QueueMode>();
 
-        _eventSub.ConnectionChanged += (connected, text) => Dispatcher.InvokeAsync(() =>
+        _eventSub.ConnectionChanged += (connected, text) => UiThread.InvokeAsync(() =>
         {
             ConnectionStatusText.Text = string.IsNullOrWhiteSpace(_configService.Current.BroadcasterLogin)
                 ? text
                 : $"{_configService.Current.BroadcasterLogin} • {text}";
-            StatusDot.Fill = (Brush)FindResource(connected ? "AccentGreenBrush" : "AccentAmberBrush");
+            StatusDot.Fill = FindBrush(connected ? "AccentGreenBrush" : "AccentAmberBrush");
         });
 
-        _queueService.StateChanged += () => Dispatcher.InvokeAsync(UpdateDashboardStats);
+        _queueService.StateChanged += () => UiThread.InvokeAsync(UpdateDashboardStats);
+
+        KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Back &&
+                e.KeyModifiers.HasFlag(KeyModifiers.Control) &&
+                e.KeyModifiers.HasFlag(KeyModifiers.Shift))
+            {
+                _queueService.EmergencyStopAll();
+                e.Handled = true;
+            }
+        };
 
         LoadUiFromConfig();
         _ = TryAutoReconnectAsync();
     }
 
+    private IBrush? FindBrush(string key) =>
+        this.TryFindResource(key, ActualThemeVariant, out var res) && res is IBrush brush ? brush : null;
+
     private void LoadUiFromConfig()
     {
-        var cfg = _configService.Current;
-        MasterEnableCheck.IsChecked = cfg.MasterEnabled;
-        EffectsItemsControl.ItemsSource = cfg.Effects.Values.ToList();
-        SoundsListBox.ItemsSource = null;
-        SoundsListBox.ItemsSource = cfg.Sounds;
-
-        NativeHudEnabledCheck.IsChecked = cfg.NativeHudEnabled;
-        ChimeEnabledCheck.IsChecked = cfg.PlayNotificationChime;
-        HudCornerBox.SelectedItem = cfg.NativeHudCorner;
-        ObsUrlBox.Text = $"http://localhost:{cfg.OverlayPort}/overlay";
-
-        ClientIdBox.Text = cfg.ClientId;
-        ClientSecretBox.Password = cfg.ClientSecret;
-        PauseOnCloseCheck.IsChecked = cfg.PauseRewardsOnClose;
-        SweepOfflineCheck.IsChecked = cfg.SweepOfflineRedemptionsOnStart;
-        ChatAnnounceCheck.IsChecked = cfg.ChatAnnouncementsEnabled;
-        QueueModeBox.SelectedItem = cfg.QueueMode;
-        ProtectedKeysBox.Text = string.Join(", ", cfg.ProtectedKeys);
-        CustomBlockedWordsBox.Text = string.Join(", ", cfg.CustomBlockedWords);
-        UpdateStatusText.Text = $"Current version: v{_updateService.CurrentVersion}";
-
-        if (_selectedEffect == null && cfg.Effects.Count > 0)
+        _isLoadingUi = true;
+        try
         {
-            SelectEffect(cfg.Effects.Values.First());
-        }
+            var cfg = _configService.Current;
+            MasterEnableCheck.IsChecked = cfg.MasterEnabled;
+            EffectsItemsControl.ItemsSource = cfg.Effects.Values.ToList();
+            SoundsListBox.ItemsSource = null;
+            SoundsListBox.ItemsSource = cfg.Sounds;
 
-        UpdateDashboardStats();
+            NativeHudEnabledCheck.IsChecked = cfg.NativeHudEnabled;
+            ChimeEnabledCheck.IsChecked = cfg.PlayNotificationChime;
+            HudCornerBox.SelectedItem = cfg.NativeHudCorner;
+            ObsUrlBox.Text = $"http://localhost:{cfg.OverlayPort}/overlay";
+
+            ClientIdBox.Text = cfg.ClientId;
+            ClientSecretBox.Text = cfg.ClientSecret;
+            PauseOnCloseCheck.IsChecked = cfg.PauseRewardsOnClose;
+            SweepOfflineCheck.IsChecked = cfg.SweepOfflineRedemptionsOnStart;
+            ChatAnnounceCheck.IsChecked = cfg.ChatAnnouncementsEnabled;
+            QueueModeBox.SelectedItem = cfg.QueueMode;
+            ProtectedKeysBox.Text = string.Join(", ", cfg.ProtectedKeys);
+            CustomBlockedWordsBox.Text = string.Join(", ", cfg.CustomBlockedWords);
+            UpdateStatusText.Text = $"Current version: v{_updateService.CurrentVersion}";
+
+            if (_selectedEffect == null && cfg.Effects.Count > 0)
+            {
+                SelectEffect(cfg.Effects.Values.First());
+            }
+
+            UpdateDashboardStats();
+        }
+        finally
+        {
+            _isLoadingUi = false;
+        }
     }
 
     private void UpdateDashboardStats()
@@ -128,38 +153,45 @@ public partial class MainWindow : Window
         }
     }
 
-    private void NavBtn_Click(object sender, RoutedEventArgs e)
+    private void NavBtn_Click(object? sender, RoutedEventArgs e)
     {
         if (sender is not Button btn || btn.Tag is not string tag) return;
 
-        DashboardView.Visibility = tag == "Dashboard" ? Visibility.Visible : Visibility.Collapsed;
-        EffectsView.Visibility = tag == "Effects" ? Visibility.Visible : Visibility.Collapsed;
-        SoundsView.Visibility = tag == "Sounds" ? Visibility.Visible : Visibility.Collapsed;
-        LogView.Visibility = tag == "Log" ? Visibility.Visible : Visibility.Collapsed;
-        SettingsView.Visibility = tag == "Settings" ? Visibility.Visible : Visibility.Collapsed;
+        DashboardView.IsVisible = tag == "Dashboard";
+        EffectsView.IsVisible = tag == "Effects";
+        SoundsView.IsVisible = tag == "Sounds";
+        LogView.IsVisible = tag == "Log";
+        SettingsView.IsVisible = tag == "Settings";
 
-        NavDashboardBtn.Style = (Style)FindResource(tag == "Dashboard" ? "PrimaryButtonStyle" : "SecondaryButtonStyle");
-        NavEffectsBtn.Style = (Style)FindResource(tag == "Effects" ? "PrimaryButtonStyle" : "SecondaryButtonStyle");
-        NavSoundsBtn.Style = (Style)FindResource(tag == "Sounds" ? "PrimaryButtonStyle" : "SecondaryButtonStyle");
-        NavLogBtn.Style = (Style)FindResource(tag == "Log" ? "PrimaryButtonStyle" : "SecondaryButtonStyle");
-        NavSettingsBtn.Style = (Style)FindResource(tag == "Settings" ? "PrimaryButtonStyle" : "SecondaryButtonStyle");
+        SetNavButtonActive(NavDashboardBtn, tag == "Dashboard");
+        SetNavButtonActive(NavEffectsBtn, tag == "Effects");
+        SetNavButtonActive(NavSoundsBtn, tag == "Sounds");
+        SetNavButtonActive(NavLogBtn, tag == "Log");
+        SetNavButtonActive(NavSettingsBtn, tag == "Settings");
     }
 
-    private void MasterEnableCheck_Changed(object sender, RoutedEventArgs e)
+    private static void SetNavButtonActive(Button btn, bool active)
     {
+        btn.Classes.Set("primary", active);
+        btn.Classes.Set("secondary", !active);
+    }
+
+    private void MasterEnableCheck_Changed(object? sender, RoutedEventArgs e)
+    {
+        if (_isLoadingUi) return;
         _configService.Current.MasterEnabled = MasterEnableCheck.IsChecked == true;
         _configService.Save();
     }
 
-    private void PauseQueueBtn_Click(object sender, RoutedEventArgs e)
+    private void PauseQueueBtn_Click(object? sender, RoutedEventArgs e)
     {
         _queueService.IsQueuePaused = !_queueService.IsQueuePaused;
         PauseQueueBtn.Content = _queueService.IsQueuePaused ? "Resume Queue" : "Pause Queue";
     }
 
-    private void EmergencyStopBtn_Click(object sender, RoutedEventArgs e) => _queueService.EmergencyStopAll();
+    private void EmergencyStopBtn_Click(object? sender, RoutedEventArgs e) => _queueService.EmergencyStopAll();
 
-    private void CancelQueueItem_Click(object sender, RoutedEventArgs e)
+    private void CancelQueueItem_Click(object? sender, RoutedEventArgs e)
     {
         if (sender is Button { Tag: Guid id })
         {
@@ -167,9 +199,13 @@ public partial class MainWindow : Window
         }
     }
 
-    private void EffectToggle_Changed(object sender, RoutedEventArgs e) => _configService.Save();
+    private void EffectToggle_Changed(object? sender, RoutedEventArgs e)
+    {
+        if (_isLoadingUi) return;
+        _configService.Save();
+    }
 
-    private void SelectEffectBtn_Click(object sender, RoutedEventArgs e)
+    private void SelectEffectBtn_Click(object? sender, RoutedEventArgs e)
     {
         if (sender is Button { Tag: string id } && _configService.Current.Effects.TryGetValue(id, out var effect))
         {
@@ -197,7 +233,7 @@ public partial class MainWindow : Window
         UpdatePromptPreview();
     }
 
-    private void CfgVolumeSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    private void CfgVolumeSlider_ValueChanged(object? sender, RangeBaseValueChangedEventArgs e)
     {
         if (CfgVolumeValueText != null)
         {
@@ -213,11 +249,11 @@ public partial class MainWindow : Window
         CfgPromptLengthText.Text = $"{prompt.Length} / {PromptBuilderService.TwitchMaxPromptLength}";
     }
 
-    private async void SaveEffectConfigBtn_Click(object sender, RoutedEventArgs e)
+    private async void SaveEffectConfigBtn_Click(object? sender, RoutedEventArgs e)
     {
         if (_selectedEffect == null) return;
 
-        _selectedEffect.DisplayName = CfgDisplayNameBox.Text.Trim();
+        _selectedEffect.DisplayName = (CfgDisplayNameBox.Text ?? string.Empty).Trim();
         if (int.TryParse(CfgDurationBox.Text, out int dur)) _selectedEffect.DurationSeconds = Math.Clamp(dur, 1, 600);
         if (int.TryParse(CfgCostBox.Text, out int cost)) _selectedEffect.DefaultCost = Math.Max(1, cost);
         if (int.TryParse(CfgCooldownBox.Text, out int cd)) _selectedEffect.CooldownSeconds = Math.Max(0, cd);
@@ -225,7 +261,7 @@ public partial class MainWindow : Window
         _selectedEffect.RequireViewerInput = CfgRequireInput.IsChecked == true;
         if (CfgAudioModeBox.SelectedItem is AudioEffectMode am) _selectedEffect.AudioMode = am;
         _selectedEffect.VolumePercent = (int)CfgVolumeSlider.Value;
-        _selectedEffect.TargetGameProcessName = CfgTargetGameBox.Text.Trim();
+        _selectedEffect.TargetGameProcessName = (CfgTargetGameBox.Text ?? string.Empty).Trim();
 
         _configService.Save();
         UpdatePromptPreview();
@@ -235,7 +271,7 @@ public partial class MainWindow : Window
         LoadUiFromConfig();
     }
 
-    private async void TestEffectBtn_Click(object sender, RoutedEventArgs e)
+    private async void TestEffectBtn_Click(object? sender, RoutedEventArgs e)
     {
         if (sender is Button { Tag: string id } && _configService.Current.Effects.TryGetValue(id, out var effect))
         {
@@ -244,14 +280,14 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void SyncRewardsBtn_Click(object sender, RoutedEventArgs e)
+    private async void SyncRewardsBtn_Click(object? sender, RoutedEventArgs e)
     {
         var (_, linked) = await _apiService.SyncAndAutoLinkRewardsAsync();
         LoadUiFromConfig();
-        MessageBox.Show($"Synced Twitch rewards. {linked} effect(s) linked.", "Sync Complete", MessageBoxButton.OK, MessageBoxImage.Information);
+        await DialogHelper.ShowMessageAsync(this, "Sync Complete", $"Synced Twitch rewards. {linked} effect(s) linked.");
     }
 
-    private async void CreateSingleRewardBtn_Click(object sender, RoutedEventArgs e)
+    private async void CreateSingleRewardBtn_Click(object? sender, RoutedEventArgs e)
     {
         if (sender is Button { Tag: string id } && _configService.Current.Effects.TryGetValue(id, out var effect))
         {
@@ -260,12 +296,12 @@ public partial class MainWindow : Window
             LoadUiFromConfig();
             if (created == null)
             {
-                MessageBox.Show("Could not create reward. Make sure Twitch is connected and your account is Affiliate/Partner.", "Twitch API", MessageBoxButton.OK, MessageBoxImage.Warning);
+                await DialogHelper.ShowMessageAsync(this, "Twitch API", "Could not create reward. Make sure Twitch is connected and your account is Affiliate/Partner.");
             }
         }
     }
 
-    private async void CreateAllMissingBtn_Click(object sender, RoutedEventArgs e)
+    private async void CreateAllMissingBtn_Click(object? sender, RoutedEventArgs e)
     {
         int createdCount = 0;
         foreach (var effect in _configService.Current.Effects.Values.Where(x => string.IsNullOrWhiteSpace(x.LinkedRewardId)))
@@ -277,10 +313,10 @@ public partial class MainWindow : Window
             }
         }
         LoadUiFromConfig();
-        MessageBox.Show($"Created {createdCount} missing reward(s) on Twitch.", "Create Rewards", MessageBoxButton.OK, MessageBoxImage.Information);
+        await DialogHelper.ShowMessageAsync(this, "Create Rewards", $"Created {createdCount} missing reward(s) on Twitch.");
     }
 
-    private async void RemoveSingleRewardBtn_Click(object sender, RoutedEventArgs e)
+    private async void RemoveSingleRewardBtn_Click(object? sender, RoutedEventArgs e)
     {
         if (sender is not Button { Tag: string id } || !_configService.Current.Effects.TryGetValue(id, out var effect))
         {
@@ -289,16 +325,15 @@ public partial class MainWindow : Window
 
         if (string.IsNullOrWhiteSpace(effect.LinkedRewardId))
         {
-            MessageBox.Show("This effect is not currently linked to a Twitch reward.", "Remove Reward", MessageBoxButton.OK, MessageBoxImage.Information);
+            await DialogHelper.ShowMessageAsync(this, "Remove Reward", "This effect is not currently linked to a Twitch reward.");
             return;
         }
 
-        var confirm = MessageBox.Show(
-            $"Delete \"{effect.LinkedRewardTitle ?? effect.DisplayName}\" from your Twitch Channel Points?",
+        var confirmed = await DialogHelper.ShowConfirmAsync(
+            this,
             "Remove Twitch Reward",
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Warning);
-        if (confirm != MessageBoxResult.Yes) return;
+            $"Delete \"{effect.LinkedRewardTitle ?? effect.DisplayName}\" from your Twitch Channel Points?");
+        if (!confirmed) return;
 
         var (ok, status, detail) = await _apiService.DeleteCustomRewardAsync(effect);
         LoadUiFromConfig();
@@ -307,11 +342,11 @@ public partial class MainWindow : Window
             var msg = status == 403
                 ? "Twitch only allows deleting rewards that were created by this app. Rewards created manually in the Twitch Dashboard must be deleted there."
                 : $"Failed to remove reward (HTTP {status}): {detail}";
-            MessageBox.Show(msg, "Remove Reward", MessageBoxButton.OK, MessageBoxImage.Warning);
+            await DialogHelper.ShowMessageAsync(this, "Remove Reward", msg);
         }
     }
 
-    private async void RemoveAllRewardsBtn_Click(object sender, RoutedEventArgs e)
+    private async void RemoveAllRewardsBtn_Click(object? sender, RoutedEventArgs e)
     {
         var linked = _configService.Current.Effects.Values
             .Where(x => !string.IsNullOrWhiteSpace(x.LinkedRewardId))
@@ -319,16 +354,15 @@ public partial class MainWindow : Window
 
         if (linked.Count == 0)
         {
-            MessageBox.Show("No linked Twitch rewards to remove.", "Remove All Rewards", MessageBoxButton.OK, MessageBoxImage.Information);
+            await DialogHelper.ShowMessageAsync(this, "Remove All Rewards", "No linked Twitch rewards to remove.");
             return;
         }
 
-        var confirm = MessageBox.Show(
-            $"Delete all {linked.Count} linked app-managed reward(s) from your Twitch Channel Points?",
+        var confirmed = await DialogHelper.ShowConfirmAsync(
+            this,
             "Remove All Twitch Rewards",
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Warning);
-        if (confirm != MessageBoxResult.Yes) return;
+            $"Delete all {linked.Count} linked app-managed reward(s) from your Twitch Channel Points?");
+        if (!confirmed) return;
 
         int removed = 0;
         int skippedDashboard = 0;
@@ -345,23 +379,34 @@ public partial class MainWindow : Window
         {
             summary += $"\n{skippedDashboard} Dashboard-created reward(s) could not be deleted by the app (delete them in the Twitch Dashboard).";
         }
-        MessageBox.Show(summary, "Remove All Rewards", MessageBoxButton.OK, MessageBoxImage.Information);
+        await DialogHelper.ShowMessageAsync(this, "Remove All Rewards", summary);
     }
 
-    private void AddSoundBtn_Click(object sender, RoutedEventArgs e)
+    private async void AddSoundBtn_Click(object? sender, RoutedEventArgs e)
     {
-        var dlg = new OpenFileDialog
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Filter = "Audio Files (*.wav;*.mp3)|*.wav;*.mp3|All Files (*.*)|*.*",
-            Title = "Select Sound Alert File"
-        };
-        if (dlg.ShowDialog() != true) return;
+            Title = "Select Sound Alert File",
+            AllowMultiple = false,
+            FileTypeFilter =
+            [
+                new FilePickerFileType("Audio Files") { Patterns = ["*.wav", "*.mp3"] },
+                FilePickerFileTypes.All
+            ]
+        });
 
-        var defaultName = Path.GetFileNameWithoutExtension(dlg.FileName).ToLowerInvariant().Replace(' ', '-');
+        var file = files.FirstOrDefault();
+        var sourcePath = file?.TryGetLocalPath();
+        if (string.IsNullOrWhiteSpace(sourcePath) || !File.Exists(sourcePath))
+        {
+            return;
+        }
+
+        var defaultName = Path.GetFileNameWithoutExtension(sourcePath).ToLowerInvariant().Replace(' ', '-');
         var soundsDir = Path.Combine(AppContext.BaseDirectory, "sounds");
         Directory.CreateDirectory(soundsDir);
-        var destPath = Path.Combine(soundsDir, Path.GetFileName(dlg.FileName));
-        File.Copy(dlg.FileName, destPath, overwrite: true);
+        var destPath = Path.Combine(soundsDir, Path.GetFileName(sourcePath));
+        File.Copy(sourcePath, destPath, overwrite: true);
 
         _configService.Current.Sounds.RemoveAll(s => s.Name.Equals(defaultName, StringComparison.OrdinalIgnoreCase));
         _configService.Current.Sounds.Add(new SoundClipConfig
@@ -374,7 +419,7 @@ public partial class MainWindow : Window
         LoadUiFromConfig();
     }
 
-    private async void TestSoundBtn_Click(object sender, RoutedEventArgs e)
+    private async void TestSoundBtn_Click(object? sender, RoutedEventArgs e)
     {
         if (sender is Button { Tag: string name } &&
             _configService.Current.Effects.TryGetValue(EffectIds.AudioChaos, out var audioEffect))
@@ -383,7 +428,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private void RemoveSoundBtn_Click(object sender, RoutedEventArgs e)
+    private void RemoveSoundBtn_Click(object? sender, RoutedEventArgs e)
     {
         if (sender is Button { Tag: string name })
         {
@@ -393,24 +438,31 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void SyncSoundListBtn_Click(object sender, RoutedEventArgs e)
+    private async void SyncSoundListBtn_Click(object? sender, RoutedEventArgs e)
     {
         if (_configService.Current.Effects.TryGetValue(EffectIds.AudioChaos, out var audioEffect))
         {
             var prompt = PromptBuilderService.BuildRewardPrompt(audioEffect, _configService.Current.Sounds);
             bool ok = await _apiService.UpdateRewardPromptAndSettingsAsync(audioEffect, prompt);
             UpdatePromptPreview();
-            MessageBox.Show(ok ? "Audio reward description updated on Twitch!" : "Saved locally (link/manage Audio reward on Twitch to sync remotely).", "Sound Sync", MessageBoxButton.OK, MessageBoxImage.Information);
+            await DialogHelper.ShowMessageAsync(
+                this,
+                "Sound Sync",
+                ok ? "Audio reward description updated on Twitch!" : "Saved locally (link/manage Audio reward on Twitch to sync remotely).");
         }
     }
 
-    private void CopyObsUrlBtn_Click(object sender, RoutedEventArgs e)
+    private async void CopyObsUrlBtn_Click(object? sender, RoutedEventArgs e)
     {
-        Clipboard.SetText(ObsUrlBox.Text);
-        MessageBox.Show("OBS Browser Source URL copied to clipboard.", "Copied", MessageBoxButton.OK, MessageBoxImage.Information);
+        var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
+        if (clipboard != null && !string.IsNullOrEmpty(ObsUrlBox.Text))
+        {
+            await clipboard.SetTextAsync(ObsUrlBox.Text);
+            await DialogHelper.ShowMessageAsync(this, "Copied", "OBS Browser Source URL copied to clipboard.");
+        }
     }
 
-    private void SaveOverlaySettingsBtn_Click(object sender, RoutedEventArgs e)
+    private void SaveOverlaySettingsBtn_Click(object? sender, RoutedEventArgs e)
     {
         var cfg = _configService.Current;
         cfg.NativeHudEnabled = NativeHudEnabledCheck.IsChecked == true;
@@ -420,24 +472,28 @@ public partial class MainWindow : Window
         _hudWindow.RefreshHud();
     }
 
-    private void ClearLogBtn_Click(object sender, RoutedEventArgs e) => _queueService.ActivityLog.Clear();
+    private void ClearLogBtn_Click(object? sender, RoutedEventArgs e) => _queueService.ActivityLog.Clear();
 
-    private void OpenTwitchDevConsole_Click(object sender, RoutedEventArgs e)
+    private void OpenTwitchDevConsole_Click(object? sender, RoutedEventArgs e)
     {
-        Process.Start(new ProcessStartInfo("https://dev.twitch.tv/console/apps") { UseShellExecute = true });
+        PlatformHelper.OpenUrl("https://dev.twitch.tv/console/apps");
     }
 
-    private void CopyRedirectUrlBtn_Click(object sender, RoutedEventArgs e)
+    private async void CopyRedirectUrlBtn_Click(object? sender, RoutedEventArgs e)
     {
         var url = $"http://localhost:{_configService.Current.RedirectPort}/callback";
-        Clipboard.SetText(url);
-        MessageBox.Show($"Copied: {url}", "Copied", MessageBoxButton.OK, MessageBoxImage.Information);
+        var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
+        if (clipboard != null)
+        {
+            await clipboard.SetTextAsync(url);
+            await DialogHelper.ShowMessageAsync(this, "Copied", $"Copied: {url}");
+        }
     }
 
-    private async void ConnectTwitchBtn_Click(object sender, RoutedEventArgs e)
+    private async void ConnectTwitchBtn_Click(object? sender, RoutedEventArgs e)
     {
-        _configService.Current.ClientId = ClientIdBox.Text.Trim();
-        _configService.Current.ClientSecret = ClientSecretBox.Password.Trim();
+        _configService.Current.ClientId = (ClientIdBox.Text ?? string.Empty).Trim();
+        _configService.Current.ClientSecret = (ClientSecretBox.Text ?? string.Empty).Trim();
         _configService.Save();
 
         try
@@ -445,73 +501,73 @@ public partial class MainWindow : Window
             bool ok = await _authService.ConnectInteractiveAsync(_overlayServer.IsRunning);
             if (!ok)
             {
-                MessageBox.Show("Twitch authorization was cancelled or failed.", "Twitch Auth", MessageBoxButton.OK, MessageBoxImage.Warning);
+                await DialogHelper.ShowMessageAsync(this, "Twitch Auth", "Twitch authorization was cancelled or failed.");
                 return;
             }
 
             await TryAutoReconnectAsync();
-            MessageBox.Show("Connected to Twitch!", "Twitch Auth", MessageBoxButton.OK, MessageBoxImage.Information);
+            await DialogHelper.ShowMessageAsync(this, "Twitch Auth", "Connected to Twitch!");
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Twitch Auth Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            await DialogHelper.ShowMessageAsync(this, "Twitch Auth Error", ex.Message);
         }
     }
 
-    private void DisconnectTwitchBtn_Click(object sender, RoutedEventArgs e)
+    private void DisconnectTwitchBtn_Click(object? sender, RoutedEventArgs e)
     {
         _eventSub.Stop();
         _authService.Disconnect();
         ConnectionStatusText.Text = "Disconnected";
-        StatusDot.Fill = (Brush)FindResource("AccentAmberBrush");
+        StatusDot.Fill = FindBrush("AccentAmberBrush");
     }
 
-    private void SaveGeneralSettingsBtn_Click(object sender, RoutedEventArgs e)
+    private async void SaveGeneralSettingsBtn_Click(object? sender, RoutedEventArgs e)
     {
         var cfg = _configService.Current;
-        cfg.ClientId = ClientIdBox.Text.Trim();
-        cfg.ClientSecret = ClientSecretBox.Password.Trim();
+        cfg.ClientId = (ClientIdBox.Text ?? string.Empty).Trim();
+        cfg.ClientSecret = (ClientSecretBox.Text ?? string.Empty).Trim();
         cfg.PauseRewardsOnClose = PauseOnCloseCheck.IsChecked == true;
         cfg.SweepOfflineRedemptionsOnStart = SweepOfflineCheck.IsChecked == true;
         cfg.ChatAnnouncementsEnabled = ChatAnnounceCheck.IsChecked == true;
         if (QueueModeBox.SelectedItem is QueueMode qm) cfg.QueueMode = qm;
 
-        cfg.ProtectedKeys = ProtectedKeysBox.Text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
-        cfg.CustomBlockedWords = CustomBlockedWordsBox.Text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+        cfg.ProtectedKeys = (ProtectedKeysBox.Text ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+        cfg.CustomBlockedWords = (CustomBlockedWordsBox.Text ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
         _censor.UpdateCustomWords(cfg.CustomBlockedWords);
 
         _configService.Save();
-        MessageBox.Show("Settings saved.", "Settings", MessageBoxButton.OK, MessageBoxImage.Information);
+        await DialogHelper.ShowMessageAsync(this, "Settings", "Settings saved.");
     }
 
-    private async void CheckUpdatesBtn_Click(object sender, RoutedEventArgs e)
+    private async void CheckUpdatesBtn_Click(object? sender, RoutedEventArgs e)
     {
         UpdateStatusText.Text = "Checking for updates...";
         var res = await _updateService.CheckForUpdatesAsync();
         UpdateStatusText.Text = res.Message;
     }
 
-    private void ApplyUpdateBtn_Click(object sender, RoutedEventArgs e)
+    private void ApplyUpdateBtn_Click(object? sender, RoutedEventArgs e)
     {
         if (!_updateService.LaunchJadeUpdaterCommand("--update"))
         {
-            Process.Start(new ProcessStartInfo("https://github.com/JustJade2007/twitchsillyrewards/releases/latest") { UseShellExecute = true });
+            PlatformHelper.OpenUrl("https://github.com/JustJade2007/twitchsillyrewards/releases/latest");
         }
     }
 
-    private void ViewChangelogBtn_Click(object sender, RoutedEventArgs e)
+    private void ViewChangelogBtn_Click(object? sender, RoutedEventArgs e)
     {
         if (!_updateService.LaunchJadeUpdaterCommand("--changelog"))
         {
-            Process.Start(new ProcessStartInfo("https://github.com/JustJade2007/twitchsillyrewards/blob/release/CHANGELOG.md") { UseShellExecute = true });
+            PlatformHelper.OpenUrl("https://github.com/JustJade2007/twitchsillyrewards/blob/release/CHANGELOG.md");
         }
     }
 
-    private void ReportIssueBtn_Click(object sender, RoutedEventArgs e)
+    private void ReportIssueBtn_Click(object? sender, RoutedEventArgs e)
     {
         if (!_updateService.LaunchJadeUpdaterCommand("--report-issue"))
         {
-            Process.Start(new ProcessStartInfo("https://github.com/JustJade2007/twitchsillyrewards/issues/new") { UseShellExecute = true });
+            PlatformHelper.OpenUrl("https://github.com/JustJade2007/twitchsillyrewards/issues/new");
         }
     }
 }

@@ -23,16 +23,17 @@ Twitch Silly Rewards is a **100% local-first desktop application**. There is no 
 - Authentication uses **OAuth 2.0 Authorization Code flow with PKCE (`S256`)** and a cryptographically random `state` parameter (`RandomNumberGenerator.GetBytes(16)`) to prevent CSRF and authorization-code interception.
 - The built-in HTTP listener for OAuth callbacks (`/callback`), the OBS Browser Source (`/overlay`), and the read-only local redemptions feed (`/api/redemptions`) binds strictly to `http://localhost:<port>/` (loopback only, default port `8765`). `/api/redemptions` never exposes OAuth tokens, `ClientId`, or `ClientSecret`.
 
-### 3. Encryption at Rest (Windows DPAPI)
-All sensitive credentials and tokens are stored under `%LOCALAPPDATA%\TwitchSillyRewards\` and encrypted using **Windows Data Protection API (DPAPI)** (`ProtectedData.Protect` with `DataProtectionScope.CurrentUser`):
+### 3. Encryption at Rest (Windows DPAPI & Linux AES-256-GCM)
+All sensitive credentials and tokens are stored in your local user data folder (`%LOCALAPPDATA%\TwitchSillyRewards\` on Windows, `~/.local/share/TwitchSillyRewards/` on Linux):
 
 | File | Contents | Protection |
 |---|---|---|
-| `credentials.dat` | Twitch `ClientId` and `ClientSecret` | DPAPI encrypted (`CurrentUser`) |
-| `tokens.json` | OAuth `AccessToken`, `RefreshToken`, `ExpiresAtUtc`, `Scopes` | DPAPI encrypted (`CurrentUser`) |
+| `credentials.dat` | Twitch `ClientId` and `ClientSecret` | DPAPI (`CurrentUser`) on Windows; AES-256-GCM (`0600`) on Linux |
+| `tokens.json` | OAuth `AccessToken`, `RefreshToken`, `ExpiresAtUtc`, `Scopes` | DPAPI (`CurrentUser`) on Windows; AES-256-GCM (`0600`) on Linux |
+| `.key` *(Linux only)* | 256-bit local encryption key | File mode `0600` (`UserRead \| UserWrite`) |
 | `config.json` | Non-secret app & effect settings (`ClientId`/`ClientSecret` marked `[JsonIgnore]`) | Plaintext JSON (no secrets) |
 
-- **Machine & User Scoped:** Because DPAPI uses `DataProtectionScope.CurrentUser`, `credentials.dat` and `tokens.json` cannot be decrypted by other Windows user accounts or if copied to another PC.
+- **Machine & User Scoped:** On Windows, DPAPI (`DataProtectionScope.CurrentUser`) prevents decryption by other user accounts or other PCs. On Linux, `.key`, `credentials.dat`, and `tokens.json` are restricted to owner-only permissions (`0600`).
 - **Automatic Migration:** Any legacy plaintext `ClientId` / `ClientSecret` in an older `config.json` is automatically migrated into `credentials.dat` and stripped from `config.json`.
 - **Update & Git Protection:** `jade-project.json` protects `config.json`, `tokens.json`, `sounds/`, and `logs/` during updates, and `.gitignore` excludes `config.json`, `tokens.json`, `credentials.dat`, and `.keys/` from source control.
 

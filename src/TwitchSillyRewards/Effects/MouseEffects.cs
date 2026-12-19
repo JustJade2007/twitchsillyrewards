@@ -33,8 +33,10 @@ public sealed class MouseSensitivityChaosEffect : IEffectExecutor
     public async Task ExecuteAsync(EffectExecutionContext context)
     {
         context.HookManager.EnsureHooksInstalled();
+#if WINDOWS
         int originalSpeed = 10;
         NativeInterop.SystemParametersInfo(NativeInterop.SPI_GETMOUSESPEED, 0, ref originalSpeed, 0);
+#endif
 
         var effect = context.Item.Effect;
         var minMult = Math.Max(0.1, effect.MinMultiplier);
@@ -48,9 +50,10 @@ public sealed class MouseSensitivityChaosEffect : IEffectExecutor
             {
                 double mult = minMult + Random.Shared.NextDouble() * (maxMult - minMult);
                 context.HookManager.SetMouseMultiplier(mult);
-
+#if WINDOWS
                 int speed = Math.Clamp((int)Math.Round(originalSpeed * mult), 1, 20);
                 NativeInterop.SystemParametersInfo(NativeInterop.SPI_SETMOUSESPEED, 0, (nint)speed, NativeInterop.SPIF_SENDCHANGE);
+#endif
 
                 var remaining = (end - DateTimeOffset.UtcNow).TotalMilliseconds;
                 if (remaining <= 0) break;
@@ -60,7 +63,9 @@ public sealed class MouseSensitivityChaosEffect : IEffectExecutor
         finally
         {
             context.HookManager.SetMouseMultiplier(1.0);
+#if WINDOWS
             NativeInterop.SystemParametersInfo(NativeInterop.SPI_SETMOUSESPEED, 0, (nint)originalSpeed, NativeInterop.SPIF_SENDCHANGE);
+#endif
         }
     }
 }

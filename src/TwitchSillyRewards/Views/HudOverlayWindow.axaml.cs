@@ -1,9 +1,9 @@
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Interop;
-using System.Windows.Media;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Layout;
+using Avalonia.Media;
 using TwitchSillyRewards.Models;
-using TwitchSillyRewards.Native;
+using TwitchSillyRewards.Platform;
 using TwitchSillyRewards.Services;
 
 namespace TwitchSillyRewards.Views;
@@ -19,14 +19,9 @@ public partial class HudOverlayWindow : Window
         _configService = configService;
         _queueService = queueService;
 
-        SourceInitialized += (_, _) =>
-        {
-            var hwnd = new WindowInteropHelper(this).Handle;
-            int exStyle = NativeInterop.GetWindowLong(hwnd, NativeInterop.GWL_EXSTYLE);
-            NativeInterop.SetWindowLong(hwnd, NativeInterop.GWL_EXSTYLE, exStyle | NativeInterop.WS_EX_TRANSPARENT | NativeInterop.WS_EX_TOOLWINDOW);
-        };
+        Opened += (_, _) => PlatformHelper.SetWindowClickThrough(this);
 
-        _queueService.StateChanged += () => Dispatcher.InvokeAsync(RefreshHud);
+        _queueService.StateChanged += () => UiThread.InvokeAsync(RefreshHud);
         RefreshHud();
     }
 
@@ -49,7 +44,8 @@ public partial class HudOverlayWindow : Window
                 BorderThickness = new Thickness(1.5),
                 CornerRadius = new CornerRadius(8),
                 Padding = new Thickness(12, 8, 12, 10),
-                Margin = new Thickness(0, 0, 0, 8)
+                Margin = new Thickness(0, 0, 0, 8),
+                MinWidth = 260
             };
 
             var stack = new StackPanel();
@@ -58,7 +54,7 @@ public partial class HudOverlayWindow : Window
             {
                 Text = $"{item.RemainingSeconds:0.0}s",
                 Foreground = new SolidColorBrush(Color.FromRgb(0, 230, 118)),
-                FontWeight = FontWeights.Bold,
+                FontWeight = FontWeight.Bold,
                 FontSize = 14
             };
             DockPanel.SetDock(timerText, Dock.Right);
@@ -67,7 +63,7 @@ public partial class HudOverlayWindow : Window
             {
                 Text = item.Effect.DisplayName,
                 Foreground = Brushes.White,
-                FontWeight = FontWeights.Bold,
+                FontWeight = FontWeight.Bold,
                 FontSize = 14
             });
             stack.Children.Add(top);
@@ -86,7 +82,7 @@ public partial class HudOverlayWindow : Window
                 {
                     Text = $"\"{item.Parsed.CensoredComment}\"",
                     Foreground = new SolidColorBrush(Color.FromRgb(239, 239, 241)),
-                    FontStyle = FontStyles.Italic,
+                    FontStyle = FontStyle.Italic,
                     TextWrapping = TextWrapping.Wrap,
                     FontSize = 12,
                     Margin = new Thickness(0, 4, 0, 0)
@@ -100,6 +96,7 @@ public partial class HudOverlayWindow : Window
                 Maximum = 1,
                 Value = pct,
                 Height = 4,
+                MinWidth = 200,
                 Margin = new Thickness(0, 6, 0, 0),
                 Foreground = new SolidColorBrush(Color.FromRgb(145, 71, 255)),
                 Background = new SolidColorBrush(Color.FromRgb(38, 38, 44))
@@ -135,12 +132,24 @@ public partial class HudOverlayWindow : Window
     private void UpdateCornerPosition(HudCorner corner)
     {
         UpdateLayout();
-        var area = SystemParameters.WorkArea;
-        Left = corner is HudCorner.TopRight or HudCorner.BottomRight
-            ? area.Right - ActualWidth
-            : area.Left;
-        Top = corner is HudCorner.BottomLeft or HudCorner.BottomRight
-            ? area.Bottom - ActualHeight
-            : area.Top;
+        var primary = Screens.Primary;
+        if (primary == null)
+        {
+            return;
+        }
+
+        var area = primary.WorkingArea;
+        double scaling = primary.Scaling;
+        int w = (int)Math.Ceiling(Bounds.Width * scaling);
+        int h = (int)Math.Ceiling(Bounds.Height * scaling);
+
+        int left = corner is HudCorner.TopRight or HudCorner.BottomRight
+            ? area.Right - w
+            : area.X;
+        int top = corner is HudCorner.BottomLeft or HudCorner.BottomRight
+            ? area.Bottom - h
+            : area.Y;
+
+        Position = new PixelPoint(left, top);
     }
 }

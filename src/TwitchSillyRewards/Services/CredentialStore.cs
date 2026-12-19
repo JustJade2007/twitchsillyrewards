@@ -1,5 +1,4 @@
 using System.IO;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
@@ -13,14 +12,15 @@ public sealed class StoredCredentials
 
 public sealed class CredentialStore
 {
+    private readonly string _baseDirectory;
     private readonly string _credentialPath;
     private readonly object _lock = new();
 
     public CredentialStore(string? baseDirectory = null)
     {
-        var dir = baseDirectory ?? AppDataPaths.GetDefaultDirectory();
-        Directory.CreateDirectory(dir);
-        _credentialPath = Path.Combine(dir, "credentials.dat");
+        _baseDirectory = baseDirectory ?? AppDataPaths.GetDefaultDirectory();
+        Directory.CreateDirectory(_baseDirectory);
+        _credentialPath = Path.Combine(_baseDirectory, "credentials.dat");
     }
 
     public StoredCredentials? Load()
@@ -35,7 +35,7 @@ public sealed class CredentialStore
             try
             {
                 var protectedBytes = File.ReadAllBytes(_credentialPath);
-                var rawBytes = ProtectedData.Unprotect(protectedBytes, null, DataProtectionScope.CurrentUser);
+                var rawBytes = SecretProtector.Unprotect(protectedBytes, _baseDirectory);
                 var json = Encoding.UTF8.GetString(rawBytes);
                 return JsonSerializer.Deserialize<StoredCredentials>(json);
             }
@@ -57,8 +57,9 @@ public sealed class CredentialStore
             };
             var json = JsonSerializer.Serialize(creds);
             var rawBytes = Encoding.UTF8.GetBytes(json);
-            var protectedBytes = ProtectedData.Protect(rawBytes, null, DataProtectionScope.CurrentUser);
+            var protectedBytes = SecretProtector.Protect(rawBytes, _baseDirectory);
             File.WriteAllBytes(_credentialPath, protectedBytes);
+            SecretProtector.RestrictFilePermissions(_credentialPath);
         }
     }
 

@@ -2,7 +2,10 @@
 bin/
 obj/
 out/
+.avalonia-build-tasks/
 dist/*.exe
+dist/*.tar.gz
+dist/linux/
 dist/*.pdb
 dist/*.dll
 dist/*.json
@@ -13,6 +16,7 @@ dist/*.json
 config.json
 tokens.json
 credentials.dat
+.key
 *.local.json
 sounds/
 logs/

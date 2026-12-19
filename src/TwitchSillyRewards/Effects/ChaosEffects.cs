@@ -1,10 +1,13 @@
-using System.Media;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Shapes;
+using System.Globalization;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Shapes;
+using Avalonia.Layout;
+using Avalonia.Media;
 using TwitchSillyRewards.Models;
 using TwitchSillyRewards.Native;
+using TwitchSillyRewards.Platform;
+using TwitchSillyRewards.Services;
 
 namespace TwitchSillyRewards.Effects;
 
@@ -30,24 +33,20 @@ public sealed class FakePopupOrGooseEffect : IEffectExecutor
         var closedTcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         Window? dialog = null;
 
-        await Application.Current.Dispatcher.InvokeAsync(() =>
+        await UiThread.InvokeAsync(() =>
         {
-            SystemSounds.Hand.Play();
+            PlatformHelper.PlayAlertBeep();
 
             dialog = new Window
             {
                 Title = parsed.ErrorTitle,
                 Width = 420,
                 SizeToContent = SizeToContent.Height,
-                ResizeMode = ResizeMode.NoResize,
+                CanResize = false,
                 WindowStartupLocation = WindowStartupLocation.CenterScreen,
                 Topmost = true,
                 Background = new SolidColorBrush(Color.FromRgb(240, 240, 240)),
                 Foreground = Brushes.Black
-            };
-            dialog.Resources[typeof(TextBlock)] = new Style(typeof(TextBlock))
-            {
-                Setters = { new Setter(TextBlock.ForegroundProperty, Brushes.Black) }
             };
 
             var root = new StackPanel { Margin = new Thickness(18) };
@@ -66,7 +65,7 @@ public sealed class FakePopupOrGooseEffect : IEffectExecutor
                     Text = "✕",
                     Foreground = Brushes.White,
                     FontSize = 18,
-                    FontWeight = FontWeights.Bold,
+                    FontWeight = FontWeight.Bold,
                     HorizontalAlignment = HorizontalAlignment.Center,
                     VerticalAlignment = VerticalAlignment.Center
                 }
@@ -87,20 +86,16 @@ public sealed class FakePopupOrGooseEffect : IEffectExecutor
 
             var btn = new Button
             {
-                Content = new TextBlock
-                {
-                    Text = parsed.ErrorButton,
-                    Foreground = Brushes.Black,
-                    VerticalAlignment = VerticalAlignment.Center,
-                    HorizontalAlignment = HorizontalAlignment.Center
-                },
+                Content = parsed.ErrorButton,
                 Background = new SolidColorBrush(Color.FromRgb(225, 225, 225)),
                 Foreground = Brushes.Black,
                 BorderBrush = new SolidColorBrush(Color.FromRgb(160, 160, 160)),
                 BorderThickness = new Thickness(1),
                 MinWidth = 96,
-                Height = 28,
+                Height = 30,
                 HorizontalAlignment = HorizontalAlignment.Right,
+                HorizontalContentAlignment = HorizontalAlignment.Center,
+                VerticalContentAlignment = VerticalAlignment.Center,
                 Padding = new Thickness(14, 2, 14, 2)
             };
             btn.Click += (_, _) => dialog.Close();
@@ -114,14 +109,14 @@ public sealed class FakePopupOrGooseEffect : IEffectExecutor
         try
         {
             using var reg = context.CancellationToken.Register(() =>
-                Application.Current.Dispatcher.InvokeAsync(() => dialog?.Close()));
+                UiThread.InvokeAsync(() => dialog?.Close()));
 
             var timeout = Task.Delay(TimeSpan.FromSeconds(Math.Max(5, context.Item.DurationSeconds)), context.CancellationToken);
             await Task.WhenAny(closedTcs.Task, timeout);
         }
         finally
         {
-            await Application.Current.Dispatcher.InvokeAsync(() =>
+            await UiThread.InvokeAsync(() =>
             {
                 if (dialog is { IsVisible: true })
                 {
@@ -135,14 +130,14 @@ public sealed class FakePopupOrGooseEffect : IEffectExecutor
     {
         Window? overlay = null;
         Canvas? canvas = null;
-        UIElement? gooseSprite = null;
+        Control? gooseSprite = null;
 
         double x = -80;
         double y = 300;
         double vx = 6.5;
         double vy = 2.0;
 
-        await Application.Current.Dispatcher.InvokeAsync(() =>
+        await UiThread.InvokeAsync(() =>
         {
             overlay = ScreenOverlayEffect.CreateClickThroughFullScreenWindow();
             canvas = new Canvas();
@@ -162,7 +157,7 @@ public sealed class FakePopupOrGooseEffect : IEffectExecutor
             while (DateTimeOffset.UtcNow < end && !context.CancellationToken.IsCancellationRequested)
             {
                 tick++;
-                await Application.Current.Dispatcher.InvokeAsync(() =>
+                await UiThread.InvokeAsync(() =>
                 {
                     if (overlay == null || canvas == null || gooseSprite == null) return;
 
@@ -196,13 +191,17 @@ public sealed class FakePopupOrGooseEffect : IEffectExecutor
                     // Occasionally honk & tug cursor slightly toward the goose
                     if (tick % 45 == 0)
                     {
-                        SystemSounds.Beep.Play();
+                        PlatformHelper.PlayNotificationChime();
+#if WINDOWS
                         if (NativeInterop.GetCursorPos(out var pt))
                         {
                             int nx = pt.x + (int)Math.Sign(x + 30 - pt.x) * 35;
                             int ny = pt.y + (int)Math.Sign(y + 30 - pt.y) * 35;
                             NativeInterop.SetCursorPos(nx, ny);
                         }
+#else
+                        _ = TugLinuxCursorAsync((int)x + 30, (int)y + 30);
+#endif
                     }
                 });
 
@@ -213,10 +212,34 @@ public sealed class FakePopupOrGooseEffect : IEffectExecutor
         {
             if (overlay != null)
             {
-                await Application.Current.Dispatcher.InvokeAsync(() => overlay.Close());
+                await UiThread.InvokeAsync(() => overlay.Close());
             }
         }
     }
+
+#if !WINDOWS
+    private static async Task TugLinuxCursorAsync(int targetX, int targetY)
+    {
+        if (!PlatformHelper.IsCommandAvailable("xdotool")) return;
+        try
+        {
+            var (code, stdout, _) = await PlatformHelper.RunCommandAsync("xdotool", ["getmouselocation", "--shell"]);
+            if (code != 0) return;
+            int cx = 0, cy = 0;
+            foreach (var line in stdout.Split('\n'))
+            {
+                if (line.StartsWith("X=", StringComparison.Ordinal))
+                    int.TryParse(line[2..].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out cx);
+                else if (line.StartsWith("Y=", StringComparison.Ordinal))
+                    int.TryParse(line[2..].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out cy);
+            }
+            int nx = cx + Math.Sign(targetX - cx) * 35;
+            int ny = cy + Math.Sign(targetY - cy) * 35;
+            await PlatformHelper.RunCommandAsync("xdotool", ["mousemove", nx.ToString(CultureInfo.InvariantCulture), ny.ToString(CultureInfo.InvariantCulture)]);
+        }
+        catch { }
+    }
+#endif
 
     private static Grid BuildGooseVisual()
     {
@@ -274,7 +297,7 @@ public sealed class CapsLockOrControllerEffect : IEffectExecutor
     {
         if (context.Item.Effect.ChaosMode == ChaosMode.VirtualController)
         {
-            context.LogInfo("Virtual Controller disconnect requires ViGEmBus driver; falling back to Windows Key Spam.");
+            context.LogInfo("Virtual Controller disconnect is unavailable; falling back to Super/Windows Key Spam.");
         }
 
         int intervalMs = Math.Clamp(context.Item.Effect.IntervalMs, 150, 5000);
@@ -282,7 +305,14 @@ public sealed class CapsLockOrControllerEffect : IEffectExecutor
 
         while (DateTimeOffset.UtcNow < end && !context.CancellationToken.IsCancellationRequested)
         {
+#if WINDOWS
             await NativeInterop.SendKeyPressAsync(0x5B, 60, context.CancellationToken); // VK_LWIN
+#else
+            if (PlatformHelper.IsCommandAvailable("xdotool"))
+            {
+                await PlatformHelper.RunCommandAsync("xdotool", ["key", "Super_L"], context.CancellationToken);
+            }
+#endif
             var remaining = (end - DateTimeOffset.UtcNow).TotalMilliseconds;
             if (remaining <= 0) break;
             await Task.Delay((int)Math.Min(intervalMs, remaining), context.CancellationToken);

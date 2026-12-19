@@ -18,24 +18,46 @@ public sealed class EndStreamOrShutdownEffect : IEffectExecutor
         switch (context.Item.Parsed.PowerMode)
         {
             case PowerActionMode.ShutdownPc:
-                Process.Start(new ProcessStartInfo("shutdown", "/s /t 10 /c \"Redeemed on Twitch!\"")
+                if (OperatingSystem.IsWindows())
                 {
-                    CreateNoWindow = true,
-                    UseShellExecute = false
-                });
+                    Process.Start(new ProcessStartInfo("shutdown", "/s /t 10 /c \"Redeemed on Twitch!\"")
+                    {
+                        CreateNoWindow = true,
+                        UseShellExecute = false
+                    });
+                }
+                else
+                {
+                    Process.Start(new ProcessStartInfo("systemctl", "poweroff")
+                    {
+                        CreateNoWindow = true,
+                        UseShellExecute = false
+                    });
+                }
                 break;
 
             case PowerActionMode.SleepPc:
-                Process.Start(new ProcessStartInfo("rundll32.exe", "powrprof.dll,SetSuspendState 0,1,0")
+                if (OperatingSystem.IsWindows())
                 {
-                    CreateNoWindow = true,
-                    UseShellExecute = false
-                });
+                    Process.Start(new ProcessStartInfo("rundll32.exe", "powrprof.dll,SetSuspendState 0,1,0")
+                    {
+                        CreateNoWindow = true,
+                        UseShellExecute = false
+                    });
+                }
+                else
+                {
+                    Process.Start(new ProcessStartInfo("systemctl", "suspend")
+                    {
+                        CreateNoWindow = true,
+                        UseShellExecute = false
+                    });
+                }
                 break;
 
             case PowerActionMode.EndStream:
             default:
-                string[] streamApps = ["obs64", "obs32", "Streamlabs OBS", "Streamlabs Desktop", "XSplit.Core"];
+                string[] streamApps = ["obs64", "obs32", "obs", "Streamlabs OBS", "Streamlabs Desktop", "XSplit.Core"];
                 foreach (var name in streamApps)
                 {
                     foreach (var proc in Process.GetProcessesByName(name))
@@ -167,11 +189,17 @@ public sealed class CloseGameEffect : IEffectExecutor
 
     private static readonly HashSet<string> ExcludedProcessNames = new(StringComparer.OrdinalIgnoreCase)
     {
-        "TwitchSillyRewards", "obs64", "obs32", "Streamlabs OBS", "Streamlabs Desktop",
-        "discord", "discordptb", "discordcanary", "chrome", "msedge", "firefox", "opera", "brave",
+        "TwitchSillyRewards", "obs64", "obs32", "obs", "Streamlabs OBS", "Streamlabs Desktop",
+        "discord", "discordptb", "discordcanary", "chrome", "chromium", "msedge", "firefox", "opera", "brave",
         "explorer", "devenv", "code", "windowsterminal", "powershell", "pwsh", "cmd", "conhost",
         "steam", "steamwebhelper", "epicgameslauncher", "eadesktop", "battlenet", "riotclientservices",
-        "applicationframehost", "shellexperiencehost", "searchhost", "taskmgr", "svchost", "dwm"
+        "applicationframehost", "shellexperiencehost", "searchhost", "taskmgr", "svchost", "dwm",
+        // Linux desktop, shell, audio, and system processes
+        "systemd", "init", "bash", "zsh", "fish", "sh", "dash", "dbus-daemon", "dbus-broker",
+        "Xorg", "Xwayland", "gnome-shell", "kwin_x11", "kwin_wayland", "plasmashell", "sway", "hyprland",
+        "xfce4-session", "mate-session", "cinnamon", "pipewire", "wireplumber", "pulseaudio",
+        "xdg-desktop-portal", "xdg-desktop-portal-gtk", "xdg-desktop-portal-kde",
+        "gnome-terminal-server", "konsole", "kitty", "alacritty", "wezterm-gui", "dotnet"
     };
 
     private static readonly string[] KnownGamePathMarkers =
@@ -182,7 +210,12 @@ public sealed class CloseGameEffect : IEffectExecutor
         "\\xboxgames\\",
         "\\ea games\\",
         "\\ubisoft\\",
-        "\\gog galaxy\\games\\"
+        "\\gog galaxy\\games\\",
+        "/.local/share/Steam/steamapps/common/",
+        "/steamapps/common/",
+        "/Games/",
+        "/.wine/",
+        "/proton"
     ];
 
     public static bool IsExcludedNonGameProcess(string processName) =>
@@ -229,7 +262,12 @@ public sealed class CloseGameEffect : IEffectExecutor
         {
             try
             {
-                if (proc.MainWindowHandle == 0 || IsExcludedNonGameProcess(proc.ProcessName))
+                if (OperatingSystem.IsWindows() && proc.MainWindowHandle == 0)
+                {
+                    continue;
+                }
+
+                if (IsExcludedNonGameProcess(proc.ProcessName))
                 {
                     continue;
                 }
@@ -239,6 +277,11 @@ public sealed class CloseGameEffect : IEffectExecutor
 
                 bool inGameDir = !string.IsNullOrEmpty(path) &&
                     KnownGamePathMarkers.Any(m => path.Contains(m, StringComparison.OrdinalIgnoreCase));
+
+                if (!OperatingSystem.IsWindows() && !inGameDir && proc.WorkingSet64 < 50 * 1024 * 1024)
+                {
+                    continue;
+                }
 
                 candidates.Add((proc, inGameDir, proc.WorkingSet64));
             }

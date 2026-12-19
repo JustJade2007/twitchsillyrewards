@@ -1,12 +1,17 @@
 using System.IO;
 using System.Runtime.InteropServices;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Shapes;
+using System.Text.RegularExpressions;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.Platform;
+#if WINDOWS
 using NAudio.Wave;
+#endif
 using TwitchSillyRewards.Models;
 using TwitchSillyRewards.Native;
+using TwitchSillyRewards.Platform;
+using TwitchSillyRewards.Services;
 
 namespace TwitchSillyRewards.Effects;
 
@@ -14,6 +19,7 @@ public sealed class ColorFilterEffect : IEffectExecutor
 {
     public string EffectId => EffectIds.ColorFilter;
 
+#if WINDOWS
     private static readonly float[] IdentityMatrix =
     [
         1f, 0f, 0f, 0f, 0f,
@@ -40,11 +46,15 @@ public sealed class ColorFilterEffect : IEffectExecutor
         0f,     0f,     0f,     1f, 0f,
         0f,     0f,     0f,     0f, 1f
     ];
+#else
+    private static bool _linuxInverted;
+#endif
 
     public async Task ExecuteAsync(EffectExecutionContext context)
     {
+#if WINDOWS
         bool initialized = false;
-        await Application.Current.Dispatcher.InvokeAsync(() =>
+        await UiThread.InvokeAsync(() =>
         {
             initialized = NativeInterop.MagInitialize();
             if (initialized)
@@ -70,17 +80,67 @@ public sealed class ColorFilterEffect : IEffectExecutor
         }
         finally
         {
-            await Application.Current.Dispatcher.InvokeAsync(ResetColorFilter);
+            await UiThread.InvokeAsync(ResetColorFilter);
         }
+#else
+        if (context.Item.Parsed.ColorMode == ColorFilterMode.Invert && PlatformHelper.IsCommandAvailable("xcalib"))
+        {
+            var (code, _, _) = await PlatformHelper.RunCommandAsync("xcalib", ["-invert", "-alter"], context.CancellationToken);
+            if (code == 0)
+            {
+                _linuxInverted = true;
+                try
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(context.Item.DurationSeconds), context.CancellationToken);
+                }
+                finally
+                {
+                    ResetColorFilter();
+                }
+                return;
+            }
+        }
+
+        // Fallback overlay for Grayscale or when xcalib is unavailable
+        Window? filterWin = null;
+        await UiThread.InvokeAsync(() =>
+        {
+            filterWin = ScreenOverlayEffect.CreateClickThroughFullScreenWindow();
+            filterWin.Background = context.Item.Parsed.ColorMode == ColorFilterMode.Grayscale
+                ? new SolidColorBrush(Color.FromArgb(130, 128, 128, 128))
+                : new SolidColorBrush(Color.FromArgb(110, 255, 255, 255));
+            filterWin.Show();
+        });
+
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(context.Item.DurationSeconds), context.CancellationToken);
+        }
+        finally
+        {
+            if (filterWin != null)
+            {
+                await UiThread.InvokeAsync(() => filterWin.Close());
+            }
+        }
+#endif
     }
 
     public static void ResetColorFilter()
     {
         try
         {
+#if WINDOWS
             var identity = new NativeInterop.MAGCOLOREFFECT { transform = IdentityMatrix };
             NativeInterop.MagSetFullscreenColorEffect(ref identity);
             NativeInterop.MagUninitialize();
+#else
+            if (_linuxInverted && PlatformHelper.IsCommandAvailable("xcalib"))
+            {
+                _linuxInverted = false;
+                PlatformHelper.RunCommandAsync("xcalib", ["-invert", "-alter"], CancellationToken.None).GetAwaiter().GetResult();
+            }
+#endif
         }
         catch
         {
@@ -89,14 +149,19 @@ public sealed class ColorFilterEffect : IEffectExecutor
     }
 }
 
-public sealed class RotateScreenEffect : IEffectExecutor
+public sealed partial class RotateScreenEffect : IEffectExecutor
 {
     public string EffectId => EffectIds.RotateScreen;
+#if WINDOWS
     private static int _originalOrientation = NativeInterop.DMDO_DEFAULT;
     private static bool _hasSavedOrientation;
+#else
+    private static string? _rotatedLinuxOutput;
+#endif
 
     public async Task ExecuteAsync(EffectExecutionContext context)
     {
+#if WINDOWS
         var devMode = new NativeInterop.DEVMODE
         {
             dmSize = (short)Marshal.SizeOf<NativeInterop.DEVMODE>()
@@ -127,10 +192,37 @@ public sealed class RotateScreenEffect : IEffectExecutor
         {
             RestoreDisplayOrientation();
         }
+#else
+        if (!PlatformHelper.IsCommandAvailable("xrandr"))
+        {
+            throw new InvalidOperationException("xrandr is required for screen rotation on Linux.");
+        }
+
+        var output = await FindPrimaryOutputAsync(context.CancellationToken)
+            ?? throw new InvalidOperationException("No active xrandr display output found.");
+
+        var (code, _, stderr) = await PlatformHelper.RunCommandAsync(
+            "xrandr", ["--output", output, "--rotate", "inverted"], context.CancellationToken);
+        if (code != 0)
+        {
+            throw new InvalidOperationException($"xrandr rotation failed: {stderr}".Trim());
+        }
+
+        _rotatedLinuxOutput = output;
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(context.Item.DurationSeconds), context.CancellationToken);
+        }
+        finally
+        {
+            RestoreDisplayOrientation();
+        }
+#endif
     }
 
     public static void RestoreDisplayOrientation()
     {
+#if WINDOWS
         if (!_hasSavedOrientation)
         {
             return;
@@ -154,7 +246,55 @@ public sealed class RotateScreenEffect : IEffectExecutor
         {
             // Ignore cleanup errors
         }
+#else
+        if (string.IsNullOrWhiteSpace(_rotatedLinuxOutput))
+        {
+            return;
+        }
+
+        try
+        {
+            var output = _rotatedLinuxOutput;
+            _rotatedLinuxOutput = null;
+            PlatformHelper.RunCommandAsync("xrandr", ["--output", output, "--rotate", "normal"], CancellationToken.None)
+                .GetAwaiter().GetResult();
+        }
+        catch
+        {
+            // Ignore cleanup errors
+        }
+#endif
     }
+
+#if !WINDOWS
+    private static async Task<string?> FindPrimaryOutputAsync(CancellationToken ct)
+    {
+        var (code, stdout, _) = await PlatformHelper.RunCommandAsync("xrandr", ["--query"], ct);
+        if (code != 0 || string.IsNullOrWhiteSpace(stdout))
+        {
+            return null;
+        }
+
+        string? firstConnected = null;
+        foreach (var line in stdout.Split('\n'))
+        {
+            var m = XrandrOutputRegex().Match(line);
+            if (!m.Success) continue;
+
+            var name = m.Groups[1].Value;
+            if (line.Contains(" primary ", StringComparison.OrdinalIgnoreCase))
+            {
+                return name;
+            }
+            firstConnected ??= name;
+        }
+
+        return firstConnected;
+    }
+
+    [GeneratedRegex(@"^(\S+)\s+connected\b")]
+    private static partial Regex XrandrOutputRegex();
+#endif
 }
 
 public sealed class ScreenOverlayEffect : IEffectExecutor
@@ -167,7 +307,7 @@ public sealed class ScreenOverlayEffect : IEffectExecutor
         var mode = context.Item.Parsed.OverlayMode;
         double targetOpacity = Math.Clamp(context.Item.Effect.OverlayOpacity, 0.1, 1.0);
 
-        await Application.Current.Dispatcher.InvokeAsync(() =>
+        await UiThread.InvokeAsync(() =>
         {
             overlayWindow = CreateClickThroughFullScreenWindow();
 
@@ -185,10 +325,10 @@ public sealed class ScreenOverlayEffect : IEffectExecutor
             {
                 var brush = new RadialGradientBrush
                 {
-                    Center = new Point(0.5, 0.5),
-                    GradientOrigin = new Point(0.5, 0.5),
-                    RadiusX = 0.55,
-                    RadiusY = 0.55
+                    Center = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
+                    GradientOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
+                    RadiusX = new RelativeScalar(0.55, RelativeUnit.Relative),
+                    RadiusY = new RelativeScalar(0.55, RelativeUnit.Relative)
                 };
                 brush.GradientStops.Add(new GradientStop(Color.FromArgb(0, 0, 0, 0), 0.25));
                 brush.GradientStops.Add(new GradientStop(Color.FromArgb(245, 0, 0, 0), 0.85));
@@ -204,7 +344,11 @@ public sealed class ScreenOverlayEffect : IEffectExecutor
         if (mode == ScreenOverlayMode.Flashbang && context.Item.Effect.VolumePercent > 0)
         {
             float volume = Math.Clamp(context.Item.Effect.VolumePercent / 100f, 0f, 1f);
+#if WINDOWS
             flashbangAudioTask = Task.Run(() => PlayEmbeddedFlashbangAudio(volume, context.CancellationToken), context.CancellationToken);
+#else
+            flashbangAudioTask = Task.Run(() => LinuxAudioBackend.PlayEmbeddedFlashbangAsync(volume, context.CancellationToken), context.CancellationToken);
+#endif
         }
 
         try
@@ -219,7 +363,7 @@ public sealed class ScreenOverlayEffect : IEffectExecutor
                 {
                     double progress = (double)i / steps;
                     double newOpacity = Math.Max(0, 1.0 - Math.Pow(progress, 1.6));
-                    await Application.Current.Dispatcher.InvokeAsync(() => overlayWindow.Opacity = newOpacity);
+                    await UiThread.InvokeAsync(() => overlayWindow.Opacity = newOpacity);
                 }
                 await Task.Delay(delayMs, context.CancellationToken);
             }
@@ -228,7 +372,7 @@ public sealed class ScreenOverlayEffect : IEffectExecutor
         {
             if (overlayWindow != null)
             {
-                await Application.Current.Dispatcher.InvokeAsync(() => overlayWindow.Close());
+                await UiThread.InvokeAsync(() => overlayWindow.Close());
             }
 
             if (flashbangAudioTask != null)
@@ -238,6 +382,7 @@ public sealed class ScreenOverlayEffect : IEffectExecutor
         }
     }
 
+#if WINDOWS
     private static void PlayEmbeddedFlashbangAudio(float volume, CancellationToken ct)
     {
         using var resourceStream = typeof(ScreenOverlayEffect).Assembly
@@ -268,38 +413,39 @@ public sealed class ScreenOverlayEffect : IEffectExecutor
 
         done.Wait(ct);
     }
+#endif
 
-    public static Window CreateClickThroughFullScreenWindow()
+    public static PixelRect GetPrimaryScreenBounds(out double scaling)
     {
-        var bounds = System.Windows.Forms.Screen.PrimaryScreen?.Bounds
-            ?? new System.Drawing.Rectangle(0, 0, 1920, 1080);
+        var primary = Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop
+            ? desktop.MainWindow?.Screens.Primary
+            : null;
+
+        scaling = primary?.Scaling ?? 1.0;
+        return primary?.Bounds ?? new PixelRect(0, 0, 1920, 1080);
+    }
+
+    public static Window CreateClickThroughFullScreenWindow(bool excludeFromCapture = false)
+    {
+        var bounds = GetPrimaryScreenBounds(out double scaling);
 
         var win = new Window
         {
-            WindowStyle = WindowStyle.None,
-            AllowsTransparency = true,
+            SystemDecorations = SystemDecorations.None,
+            TransparencyLevelHint = [WindowTransparencyLevel.Transparent],
             Topmost = true,
             ShowInTaskbar = false,
             ShowActivated = false,
             IsHitTestVisible = false,
             Focusable = false,
-            Left = bounds.Left,
-            Top = bounds.Top,
-            Width = bounds.Width,
-            Height = bounds.Height,
+            CanResize = false,
+            Position = bounds.Position,
+            Width = bounds.Width / scaling,
+            Height = bounds.Height / scaling,
             Background = Brushes.Transparent
         };
 
-        win.SourceInitialized += (_, _) =>
-        {
-            var hwnd = new System.Windows.Interop.WindowInteropHelper(win).Handle;
-            int exStyle = NativeInterop.GetWindowLong(hwnd, NativeInterop.GWL_EXSTYLE);
-            NativeInterop.SetWindowLong(
-                hwnd,
-                NativeInterop.GWL_EXSTYLE,
-                exStyle | NativeInterop.WS_EX_LAYERED | NativeInterop.WS_EX_TRANSPARENT | NativeInterop.WS_EX_NOACTIVATE | NativeInterop.WS_EX_TOOLWINDOW);
-        };
-
+        win.Opened += (_, _) => PlatformHelper.SetWindowClickThrough(win, excludeFromCapture);
         return win;
     }
 }
@@ -311,48 +457,41 @@ public sealed class BlurScreenEffect : IEffectExecutor
     public async Task ExecuteAsync(EffectExecutionContext context)
     {
         Window? blurWindow = null;
-        Image? imageControl = null;
-        System.Windows.Media.Imaging.WriteableBitmap? writeable = null;
-
-        var bounds = System.Windows.Forms.Screen.PrimaryScreen?.Bounds
-            ?? new System.Drawing.Rectangle(0, 0, 1920, 1080);
-
         bool heavy = context.Item.Parsed.BlurMode == BlurIntensityMode.Heavy;
+
+#if WINDOWS
+        Image? imageControl = null;
+        Avalonia.Media.Imaging.WriteableBitmap? writeable = null;
+
+        var bounds = ScreenOverlayEffect.GetPrimaryScreenBounds(out _);
         double blurRadius = heavy ? 14.0 : 7.0;
         int capW = Math.Max(320, bounds.Width / 2);
         int capH = Math.Max(180, bounds.Height / 2);
 
-        await Application.Current.Dispatcher.InvokeAsync(() =>
+        await UiThread.InvokeAsync(() =>
         {
-            writeable = new System.Windows.Media.Imaging.WriteableBitmap(
-                capW, capH, 96, 96, PixelFormats.Bgra32, null);
+            writeable = new Avalonia.Media.Imaging.WriteableBitmap(
+                new PixelSize(capW, capH),
+                new Vector(96, 96),
+                PixelFormat.Bgra8888,
+                AlphaFormat.Premul);
 
             imageControl = new Image
             {
                 Source = writeable,
                 Stretch = Stretch.Fill,
                 IsHitTestVisible = false,
-                Effect = new System.Windows.Media.Effects.BlurEffect
-                {
-                    Radius = blurRadius,
-                    KernelType = System.Windows.Media.Effects.KernelType.Gaussian,
-                    RenderingBias = System.Windows.Media.Effects.RenderingBias.Performance
-                }
+                Effect = new Avalonia.Media.BlurEffect { Radius = blurRadius }
             };
 
-            blurWindow = ScreenOverlayEffect.CreateClickThroughFullScreenWindow();
+            blurWindow = ScreenOverlayEffect.CreateClickThroughFullScreenWindow(excludeFromCapture: true);
             blurWindow.Content = imageControl;
-            blurWindow.SourceInitialized += (_, _) =>
-            {
-                var hwnd = new System.Windows.Interop.WindowInteropHelper(blurWindow).Handle;
-                NativeInterop.SetWindowDisplayAffinity(hwnd, NativeInterop.WDA_EXCLUDEFROMCAPTURE);
-            };
             blurWindow.Show();
         });
 
-        using var fullBmp = new System.Drawing.Bitmap(bounds.Width, bounds.Height, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+        using var fullBmp = new System.Drawing.Bitmap(bounds.Width, bounds.Height, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
         using var fullG = System.Drawing.Graphics.FromImage(fullBmp);
-        using var smallBmp = new System.Drawing.Bitmap(capW, capH, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+        using var smallBmp = new System.Drawing.Bitmap(capW, capH, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
         using var smallG = System.Drawing.Graphics.FromImage(smallBmp);
         smallG.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.Bilinear;
 
@@ -361,21 +500,25 @@ public sealed class BlurScreenEffect : IEffectExecutor
             var end = DateTimeOffset.UtcNow.AddSeconds(context.Item.DurationSeconds);
             while (DateTimeOffset.UtcNow < end && !context.CancellationToken.IsCancellationRequested)
             {
-                fullG.CopyFromScreen(bounds.Left, bounds.Top, 0, 0, bounds.Size, System.Drawing.CopyPixelOperation.SourceCopy);
+                fullG.CopyFromScreen(bounds.X, bounds.Y, 0, 0, new System.Drawing.Size(bounds.Width, bounds.Height), System.Drawing.CopyPixelOperation.SourceCopy);
                 smallG.DrawImage(fullBmp, 0, 0, capW, capH);
 
                 var rect = new System.Drawing.Rectangle(0, 0, capW, capH);
-                var bmpData = smallBmp.LockBits(rect, System.Drawing.Imaging.ImageLockMode.ReadOnly, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+                var bmpData = smallBmp.LockBits(rect, System.Drawing.Imaging.ImageLockMode.ReadOnly, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
                 try
                 {
-                    await Application.Current.Dispatcher.InvokeAsync(() =>
+                    await UiThread.InvokeAsync(() =>
                     {
                         if (writeable == null) return;
-                        writeable.WritePixels(
-                            new Int32Rect(0, 0, capW, capH),
-                            bmpData.Scan0,
-                            bmpData.Stride * capH,
-                            bmpData.Stride);
+                        using var fb = writeable.Lock();
+                        unsafe
+                        {
+                            Buffer.MemoryCopy(
+                                bmpData.Scan0.ToPointer(),
+                                fb.Address.ToPointer(),
+                                fb.RowBytes * capH,
+                                bmpData.Stride * capH);
+                        }
                     });
                 }
                 finally
@@ -390,8 +533,34 @@ public sealed class BlurScreenEffect : IEffectExecutor
         {
             if (blurWindow != null)
             {
-                await Application.Current.Dispatcher.InvokeAsync(() => blurWindow.Close());
+                await UiThread.InvokeAsync(() => blurWindow.Close());
             }
         }
+#else
+        await UiThread.InvokeAsync(() =>
+        {
+            blurWindow = ScreenOverlayEffect.CreateClickThroughFullScreenWindow();
+            blurWindow.TransparencyLevelHint =
+            [
+                WindowTransparencyLevel.AcrylicBlur,
+                WindowTransparencyLevel.Blur,
+                WindowTransparencyLevel.Transparent
+            ];
+            blurWindow.Background = new SolidColorBrush(Color.FromArgb(heavy ? (byte)155 : (byte)95, 22, 22, 28));
+            blurWindow.Show();
+        });
+
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(context.Item.DurationSeconds), context.CancellationToken);
+        }
+        finally
+        {
+            if (blurWindow != null)
+            {
+                await UiThread.InvokeAsync(() => blurWindow.Close());
+            }
+        }
+#endif
     }
 }

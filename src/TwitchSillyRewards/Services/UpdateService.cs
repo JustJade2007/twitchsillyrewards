@@ -34,6 +34,11 @@ public sealed class UpdateService
 
     public string? FindJadeUpdaterPath()
     {
+        if (!OperatingSystem.IsWindows())
+        {
+            return null;
+        }
+
         var baseDir = AppContext.BaseDirectory;
         var candidate = Path.Combine(baseDir, "JadeUpdater.exe");
         if (File.Exists(candidate)) return candidate;
