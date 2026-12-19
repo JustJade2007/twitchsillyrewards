@@ -2,6 +2,11 @@
 
 All notable changes to **Twitch Silly Rewards** will be documented in this file.
 
+## [0.1.16] - 2026-12-18
+
+### Fixed
+- **Linux Invert Colors & Grayscale:** Added `LinuxColorFilter` using native XRandR CRTC gamma ramps (`65535 - value`) for color inversion and XRandR `CTM` matrix (with `xcalib` / `nvidia-settings` fallbacks) for grayscale, replacing the semi-transparent overlay fallback.
+
 ## [0.1.15] - 2026-12-18
 
 ### Fixed

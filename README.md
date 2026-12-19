@@ -1,6 +1,6 @@
 ![Twitch Silly Rewards Banner](assets/banner.png)
 
-# Twitch Silly Rewards (`v0.1.15`)
+# Twitch Silly Rewards (`v0.1.16`)
 
 [![Release from Changelog](https://github.com/JustJade2007/twitchsillyrewards/actions/workflows/release.yml/badge.svg?branch=release&event=release)](https://github.com/JustJade2007/twitchsillyrewards/actions/workflows/release.yml)
 
@@ -90,7 +90,7 @@ This runs the unit tests and outputs both the standalone binary (`dist/linux/Twi
 
 **Optional Linux System Utilities (for OS-level effects):**
 - **Input & Window Effects (X11):** `xinput` (mouse inversion/sensitivity), `xmodmap` (disable/swap keys), `xdotool` (cursor tug; Random Inputs / Alt+Tab / Minimize / Super Key work natively via X11 XTest/EWMH/ICCCM with `xdotool`/`wtype` fallback)
-- **Display Effects (X11):** `xrandr` (rotate screen 180°), `xcalib` (invert colors)
+- **Display Effects (X11):** `xrandr` (rotate screen 180°; Invert Colors & Grayscale work natively via XRandR gamma/CTM with `xcalib`/`nvidia-settings` fallback)
 - **Audio & TTS:** `ffmpeg` (`ffplay`) or `mpv` or `pw-play`/`paplay` (sound alerts & flashbang), `espeak-ng` or `espeak` or `spd-say` (TTS), `wpctl` or `pactl` or `amixer` (mute system audio)
 
 ---

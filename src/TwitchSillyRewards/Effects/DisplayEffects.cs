@@ -47,7 +47,6 @@ public sealed class ColorFilterEffect : IEffectExecutor
         0f,     0f,     0f,     0f, 1f
     ];
 #else
-    private static bool _linuxInverted;
 #endif
 
     public async Task ExecuteAsync(EffectExecutionContext context)
@@ -83,34 +82,17 @@ public sealed class ColorFilterEffect : IEffectExecutor
             await UiThread.InvokeAsync(ResetColorFilter);
         }
 #else
-        if (context.Item.Parsed.ColorMode == ColorFilterMode.Invert && PlatformHelper.IsCommandAvailable("xcalib"))
-        {
-            var (code, _, _) = await PlatformHelper.RunCommandAsync("xcalib", ["-invert", "-alter"], context.CancellationToken);
-            if (code == 0)
-            {
-                _linuxInverted = true;
-                try
-                {
-                    await Task.Delay(TimeSpan.FromSeconds(context.Item.DurationSeconds), context.CancellationToken);
-                }
-                finally
-                {
-                    ResetColorFilter();
-                }
-                return;
-            }
-        }
+        bool applied = context.Item.Parsed.ColorMode == ColorFilterMode.Grayscale
+            ? await LinuxColorFilter.ApplyGrayscaleAsync(context.CancellationToken)
+            : await LinuxColorFilter.ApplyInvertAsync(context.CancellationToken);
 
-        // Fallback overlay for Grayscale or when xcalib is unavailable
-        Window? filterWin = null;
-        await UiThread.InvokeAsync(() =>
+        if (!applied)
         {
-            filterWin = ScreenOverlayEffect.CreateClickThroughFullScreenWindow();
-            filterWin.Background = context.Item.Parsed.ColorMode == ColorFilterMode.Grayscale
-                ? new SolidColorBrush(Color.FromArgb(130, 128, 128, 128))
-                : new SolidColorBrush(Color.FromArgb(110, 255, 255, 255));
-            filterWin.Show();
-        });
+            var hint = context.Item.Parsed.ColorMode == ColorFilterMode.Grayscale
+                ? "Grayscale requires an XRandR CTM-capable driver or nvidia-settings on Linux."
+                : "Invert Colors requires XRandR gamma support or xcalib on Linux.";
+            throw new InvalidOperationException(hint);
+        }
 
         try
         {
@@ -118,10 +100,7 @@ public sealed class ColorFilterEffect : IEffectExecutor
         }
         finally
         {
-            if (filterWin != null)
-            {
-                await UiThread.InvokeAsync(() => filterWin.Close());
-            }
+            ResetColorFilter();
         }
 #endif
     }
@@ -135,11 +114,7 @@ public sealed class ColorFilterEffect : IEffectExecutor
             NativeInterop.MagSetFullscreenColorEffect(ref identity);
             NativeInterop.MagUninitialize();
 #else
-            if (_linuxInverted && PlatformHelper.IsCommandAvailable("xcalib"))
-            {
-                _linuxInverted = false;
-                PlatformHelper.RunCommandAsync("xcalib", ["-invert", "-alter"], CancellationToken.None).GetAwaiter().GetResult();
-            }
+            LinuxColorFilter.Reset();
 #endif
         }
         catch
