@@ -31,6 +31,7 @@ logs/
 .appimage-tools/
 release-notes.md
 release-win/
+release-linux/
 
 # IDE and assistant configs
 .vs/

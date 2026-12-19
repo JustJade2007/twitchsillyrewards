@@ -190,13 +190,18 @@ jobs:
           cp Launch-TwitchSillyRewards.sh dist/linux/Launch-TwitchSillyRewards.sh
           tar -C dist/linux -czf dist/TwitchSillyRewards-linux-x64.tar.gz TwitchSillyRewards Launch-TwitchSillyRewards.sh
 
+      - name: Stage Linux release artifacts
+        run: |
+          mkdir -p release-linux
+          cp dist/TwitchSillyRewards-x86_64.AppImage release-linux/
+          cp dist/TwitchSillyRewards-linux-x64.tar.gz release-linux/
+
       - name: Upload Linux release artifacts
         uses: actions/upload-artifact@v4
         with:
           name: linux-release
-          path: |
-            dist/TwitchSillyRewards-x86_64.AppImage
-            dist/TwitchSillyRewards-linux-x64.tar.gz
+          path: release-linux/*
+          if-no-files-found: error
 
   publish:
     needs: [prepare, build-windows, build-linux]
@@ -209,10 +214,13 @@ jobs:
         with:
           path: release-artifacts
 
-      - name: Verify release notes
+      - name: Verify release artifacts
         run: |
           test -s release-artifacts/release-notes/release-notes.md
-          cat release-artifacts/release-notes/release-notes.md
+          test -f release-artifacts/windows-release/TwitchSillyRewards.exe
+          test -f release-artifacts/linux-release/TwitchSillyRewards-x86_64.AppImage
+          test -f release-artifacts/linux-release/TwitchSillyRewards-linux-x64.tar.gz
+          ls -la release-artifacts/windows-release release-artifacts/linux-release
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
@@ -220,8 +228,7 @@ jobs:
           tag_name: ${{ needs.prepare.outputs.tag }}
           name: "Twitch Silly Rewards ${{ needs.prepare.outputs.tag }}"
           body_path: release-artifacts/release-notes/release-notes.md
-          fail_on_unmatched_files: false
+          fail_on_unmatched_files: true
           files: |
             release-artifacts/windows-release/*
-            release-artifacts/linux-release/TwitchSillyRewards-x86_64.AppImage
-            release-artifacts/linux-release/TwitchSillyRewards-linux-x64.tar.gz
+            release-artifacts/linux-release/*
